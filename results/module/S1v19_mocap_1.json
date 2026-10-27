@@ -1,0 +1,113 @@
+{
+ "rates_Hz": {
+  "trc_debug": 1000.0,
+  "actuator_motors": 1000.0,
+  "actuator_servos": 1000.0,
+  "actuator_outputs": 1000.0,
+  "actuator_outputs_1": 1000.0,
+  "tiltrotor_joints": 1000.0,
+  "vehicle_angular_velocity": 1000.0,
+  "vehicle_attitude": 1000.0,
+  "vehicle_local_position": 100.0
+ },
+ "verification_5_5": {
+  "window_s": [
+   132.86,
+   137.87
+  ],
+  "m_g_N": 19.6133,
+  "T_module_N": 19.605548858642578,
+  "T_actuator_motors_N": 19.60536766052246,
+  "T_esc_kTw2_N": 19.605667114257812,
+  "T_gz_rotor_speed_N": 19.613109588623047,
+  "esc_w_over_1000sqrt_v": 1.000006914138794,
+  "z_err_mean_m": -0.00017309338613676677,
+  "cl_hat": [
+   0.2,
+   4.0
+  ]
+ },
+ "delays_ms": {
+  "imu_sample_to_actuator_motors": [
+   0.0,
+   0.0
+  ],
+  "imu_sample_to_actuator_servos": [
+   0.0,
+   0.0
+  ],
+  "actuator_motors_to_outputs": [
+   0.0,
+   1.0,
+   39691
+  ],
+  "actuator_servos_to_outputs": [
+   0.0,
+   1.0,
+   26654
+  ],
+  "gz_pipeline_identified": {
+   "motors": 2.0,
+   "servos": 1.0
+  },
+  "total_motor": 2.0,
+  "total_servo": 1.0
+ },
+ "measurement_lags_ms": {
+  "ekf_x_vs_vision": [
+   1.0000000000000182,
+   0.0026572597726414113
+  ],
+  "ekf_z_vs_vision": [
+   0.750000000000018,
+   0.0026081439611958697
+  ],
+  "vision_rate_Hz": 33.3,
+  "ekf_minus_vision_rms_m": [
+   0.00797069538900577,
+   0.003072083213674115,
+   0.0031663462184631287
+  ],
+  "ekf_z_vs_groundtruth": [
+   0.5000000000000178,
+   0.0009013718913791849
+  ],
+  "ekf_vz_vs_groundtruth": [
+   -1.9999999999999845,
+   0.004859162493987578
+  ],
+  "ekf_ax_vs_raw_accel": [
+   4.500000000000021,
+   0.0025697917353147376
+  ],
+  "ekf_az_vs_raw_accel": [
+   4.500000000000021,
+   0.002707522662101866
+  ],
+  "angular_velocity_q_vs_raw_gyro": [
+   5.000000000000022,
+   0.00025565441876963
+  ],
+  "angular_velocity_p_vs_raw_gyro": [
+   4.000000000000021,
+   0.0003455322982518108
+  ],
+  "note": "[lag ms (timestamp_sample based), rms residual]; ground truth at 50 Hz"
+ },
+ "hover": {
+  "z_err_rms_m": 0.0012656928504495815,
+  "x_err_max_m": 0.026476596764435218,
+  "roll_max_deg": 0.12250041961669922,
+  "heading_err_max_deg": 0.0020045768469572067,
+  "theta_err_max_deg": 0.0669169319456691,
+  "gamma_err_max_deg": 0.022017724812030792,
+  "sigma_th_std": 0.005957418587058783,
+  "sigma_th_sign_flips_per_s": 43.53904533652886,
+  "sigma_ga_std": 0.005883518140763044,
+  "sigma_ga_sign_flips_per_s": 6.990213700818853,
+  "tau_std_Nm": 0.016584841534495354,
+  "T_std_N": 0.015710648149251938,
+  "u_gamma_std": 0.1751842498779297,
+  "delta_std_deg": 0.7201310396194458
+ }
+}

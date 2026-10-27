@@ -1,0 +1,99 @@
+{
+ "rates_Hz": {
+  "trc_debug": 1000.0,
+  "actuator_motors": 1000.0,
+  "actuator_servos": 1000.0,
+  "actuator_outputs": 1000.0,
+  "actuator_outputs_1": 1000.0,
+  "tiltrotor_joints": 1000.0,
+  "vehicle_angular_velocity": 1000.0,
+  "vehicle_attitude": 1000.0,
+  "vehicle_local_position": 100.0
+ },
+ "verification_5_5": {
+  "window_s": [
+   44.56,
+   49.53
+  ],
+  "m_g_N": 19.6133,
+  "T_module_N": 19.59221076965332,
+  "T_actuator_motors_N": 19.592254638671875,
+  "T_esc_kTw2_N": 19.592363357543945,
+  "T_gz_rotor_speed_N": 19.60943603515625,
+  "esc_w_over_1000sqrt_v": 0.9999990463256836,
+  "z_err_mean_m": 0.044070765376091,
+  "cl_hat": [
+   0.20000000298023224,
+   4.0
+  ]
+ },
+ "delays_ms": {
+  "imu_sample_to_actuator_motors": [
+   1.0,
+   1.0
+  ],
+  "imu_sample_to_actuator_servos": [
+   1.0,
+   1.0
+  ],
+  "actuator_motors_to_outputs": [
+   0.0,
+   1.0,
+   30785
+  ],
+  "actuator_servos_to_outputs": [
+   0.0,
+   1.0,
+   30194
+  ],
+  "gz_pipeline_identified": {
+   "motors": 2.0,
+   "servos": 1.0
+  },
+  "total_motor": 3.0,
+  "total_servo": 2.0
+ },
+ "measurement_lags_ms": {
+  "ekf_z_vs_groundtruth": [
+   -20.0,
+   0.22579601203509642
+  ],
+  "ekf_vz_vs_groundtruth": [
+   42.50000000000005,
+   0.09663158000429435
+  ],
+  "ekf_ax_vs_raw_accel": [
+   7.000000000000024,
+   0.039033335807723196
+  ],
+  "ekf_az_vs_raw_accel": [
+   1.0000000000000182,
+   0.2466338769241227
+  ],
+  "angular_velocity_q_vs_raw_gyro": [
+   5.000000000000022,
+   0.0014926268767836432
+  ],
+  "angular_velocity_p_vs_raw_gyro": [
+   5.000000000000022,
+   0.0005329922668513683
+  ],
+  "note": "[lag ms (timestamp_sample based), rms residual]; ground truth at 50 Hz"
+ },
+ "hover": {
+  "z_err_rms_m": 0.044624052941799164,
+  "x_err_max_m": 0.0767790824174881,
+  "roll_max_deg": 0.26127615571022034,
+  "heading_err_max_deg": 0.40196874737739563,
+  "theta_err_max_deg": 0.5350223779678345,
+  "gamma_err_max_deg": 0.04004142805933952,
+  "sigma_th_std": 0.02828267589211464,
+  "sigma_th_sign_flips_per_s": 12.217470983506415,
+  "sigma_ga_std": 0.0164518840610981,
+  "sigma_ga_sign_flips_per_s": 12.217470983506415,
+  "tau_std_Nm": 0.0404524989426136,
+  "T_std_N": 0.027976347133517265,
+  "u_gamma_std": 0.3169775605201721,
+  "delta_std_deg": 1.9313380718231201
+ }
+}

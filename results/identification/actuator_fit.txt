@@ -1,0 +1,29 @@
+motor rotor 0 0->447 rad/s       (up  ): delay 2 ms, tau 12.5 ms (rms 0.47 rad/s); 
+motor rotor 0 447->671 rad/s     (up  ): delay 2 ms, tau 12.5 ms (rms 0.12 rad/s); 
+motor rotor 0 671->447 rad/s     (down): delay 2 ms, tau 25.0 ms (rms 0.12 rad/s); 
+motor rotor 0 447->0 rad/s       (down): delay 2 ms, tau 25.0 ms (rms 0.24 rad/s); sampled: delay 2 ms
+motor rotor 1 0->447 rad/s       (up  ): delay 2 ms, tau 12.5 ms (rms 0.47 rad/s); 
+motor rotor 1 447->671 rad/s     (up  ): delay 2 ms, tau 12.5 ms (rms 0.12 rad/s); 
+motor rotor 1 671->447 rad/s     (down): delay 2 ms, tau 25.0 ms (rms 0.12 rad/s); 
+motor rotor 1 447->0 rad/s       (down): delay 2 ms, tau 25.0 ms (rms 0.24 rad/s); sampled: delay 2 ms
+motor rotor 2 0->447 rad/s       (up  ): delay 2 ms, tau 12.5 ms (rms 0.47 rad/s); 
+motor rotor 2 447->671 rad/s     (up  ): delay 2 ms, tau 12.5 ms (rms 0.12 rad/s); 
+motor rotor 2 671->447 rad/s     (down): delay 2 ms, tau 25.0 ms (rms 0.12 rad/s); 
+motor rotor 2 447->0 rad/s       (down): delay 2 ms, tau 25.0 ms (rms 0.24 rad/s); sampled: delay 2 ms
+motor rotor 3 0->447 rad/s       (up  ): delay 2 ms, tau 12.5 ms (rms 0.47 rad/s); 
+motor rotor 3 447->671 rad/s     (up  ): delay 2 ms, tau 12.5 ms (rms 0.12 rad/s); 
+motor rotor 3 671->447 rad/s     (down): delay 2 ms, tau 25.0 ms (rms 0.12 rad/s); 
+motor rotor 3 447->0 rad/s       (down): delay 2 ms, tau 25.0 ms (rms 0.24 rad/s); sampled: delay 2 ms
+tilt     0->10 deg     : delay 0.00 ms, wn 40.3 rad/s, zeta 0.983 (rms 0.073 deg); 1st order: 11 ms + 40.5 ms (rms 0.15 deg); rise 84 ms, overshoot 0.8 %, peak rate 131 deg/s, sampled delay 0.00 ms
+tilt     10->0 deg     : delay 0.00 ms, wn 40.3 rad/s, zeta 0.983 (rms 0.073 deg); 1st order: 11 ms + 40.5 ms (rms 0.15 deg); rise 84 ms, overshoot 0.8 %, peak rate 131 deg/s, sampled delay 0.00 ms
+tilt     0->30 deg     : delay 0.00 ms, wn 31.5 rad/s, zeta 0.869 (rms 0.067 deg); 1st order: 17 ms + 42.5 ms (rms 0.50 deg); rise 89 ms, overshoot 0.7 %, peak rate 367 deg/s, sampled delay 0.00 ms
+tilt     30->0 deg     : delay 0.00 ms, wn 31.5 rad/s, zeta 0.869 (rms 0.067 deg); 1st order: 17 ms + 42.5 ms (rms 0.50 deg); rise 89 ms, overshoot 0.7 %, peak rate 367 deg/s, sampled delay 0.00 ms
+tilt     0->90 deg     : delay 0.25 ms, wn 29.7 rad/s, zeta 0.845 (rms 0.004 deg); 1st order: 20 ms + 42.0 ms (rms 1.51 deg); rise 89 ms, overshoot 0.7 %, peak rate 1094 deg/s, sampled delay 0.25 ms
+tilt     90->0 deg     : delay 0.25 ms, wn 29.7 rad/s, zeta 0.845 (rms 0.004 deg); 1st order: 20 ms + 42.0 ms (rms 1.51 deg); rise 89 ms, overshoot 0.7 %, peak rate 1094 deg/s, sampled delay 0.25 ms
+elevator 0->5 deg      : delay 0.00 ms, wn 64.1 rad/s, zeta 1.212 (rms 0.046 deg); 1st order: 6 ms + 33.5 ms (rms 0.06 deg); rise 70 ms, overshoot 1.2 %, peak rate 98 deg/s, sampled delay 0.00 ms
+elevator 5->0 deg      : delay 0.00 ms, wn 64.1 rad/s, zeta 1.212 (rms 0.046 deg); 1st order: 6 ms + 33.5 ms (rms 0.06 deg); rise 70 ms, overshoot 1.2 %, peak rate 98 deg/s, sampled delay 0.00 ms
+elevator 0->15 deg     : delay 0.00 ms, wn 35.3 rad/s, zeta 0.919 (rms 0.079 deg); 1st order: 14 ms + 41.5 ms (rms 0.24 deg); rise 87 ms, overshoot 0.7 %, peak rate 188 deg/s, sampled delay 0.00 ms
+elevator 15->0 deg     : delay 0.00 ms, wn 35.3 rad/s, zeta 0.919 (rms 0.079 deg); 1st order: 14 ms + 41.5 ms (rms 0.24 deg); rise 87 ms, overshoot 0.7 %, peak rate 188 deg/s, sampled delay 0.00 ms
+elevator 0->28 deg     : delay 0.00 ms, wn 31.7 rad/s, zeta 0.872 (rms 0.070 deg); 1st order: 17 ms + 42.0 ms (rms 0.46 deg); rise 88 ms, overshoot 0.7 %, peak rate 343 deg/s, sampled delay 0.00 ms
+elevator 28->0 deg     : delay 0.00 ms, wn 31.7 rad/s, zeta 0.873 (rms 0.069 deg); 1st order: 17 ms + 42.0 ms (rms 0.46 deg); rise 88 ms, overshoot 0.7 %, peak rate 343 deg/s, sampled delay 0.00 ms
+figure: results/identification/actuator_steps.pdf

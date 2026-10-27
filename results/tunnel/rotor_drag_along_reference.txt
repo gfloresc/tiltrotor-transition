@@ -1,0 +1,11 @@
+reference_measured_nominal.csv.gz: rotor drag as acceleration, max |x| 1.519 m/s^2 (t = 50.6 s), max |z| 0.369 m/s^2
+  t  10 s: V  0.99 m/s, gamma    3.8 deg, theta  -0.1 deg, T 19.54 N -> (-0.111,  0.007) m/s^2
+  t  15 s: V  7.01 m/s, gamma   13.0 deg, theta  -1.0 deg, T 14.39 N -> (-0.650,  0.162) m/s^2
+  t  20 s: V 13.02 m/s, gamma   41.4 deg, theta  -1.5 deg, T  4.04 N -> (-0.385,  0.358) m/s^2
+  t  24 s: V 14.00 m/s, gamma   89.6 deg, theta  -1.5 deg, T  1.83 N -> (-0.000, -0.011) m/s^2
+  t  30 s: V 14.00 m/s, gamma   89.9 deg, theta  -1.3 deg, T  1.82 N -> (-0.000, -0.012) m/s^2
+  t  45 s: V 13.91 m/s, gamma   16.3 deg, theta  -3.4 deg, T  4.86 N -> (-0.772,  0.277) m/s^2
+  t  50 s: V 13.01 m/s, gamma   -4.7 deg, theta  -8.5 deg, T 18.26 N -> (-1.501,  0.101) m/s^2
+  t  55 s: V 10.59 m/s, gamma   -9.0 deg, theta  -8.7 deg, T 20.08 N -> (-1.257, -0.006) m/s^2
+  t  65 s: V  3.40 m/s, gamma  -10.6 deg, theta  -7.3 deg, T 19.49 N -> (-0.382, -0.022) m/s^2
+  t  75 s: V  0.09 m/s, gamma   -1.7 deg, theta  -1.3 deg, T 19.62 N -> (-0.010, -0.000) m/s^2

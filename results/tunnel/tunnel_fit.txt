@@ -1,0 +1,33 @@
+rest: F_ft = (0.0000, 0.0000, 19.6133) N -> mass 2.0000 kg; torque y 0.00834 N m
+
+aero (rotors off): body FLU force [N] (x, z) and nose-up moment [N m]; measured = -F_ft - G
+ V    th   de |  measured x,z      M   |  plugin x,z        M   |  eqs (2)-(3) x,z   M   | alpha pl/eq [deg]
+   6   -4    0 |  -0.549   2.141  0.022 |  -0.549   2.141  0.022 |  -0.549   2.141  0.022 |  0.94 /  0.94
+  10   -4    0 |  -1.524   5.947  0.062 |  -1.524   5.947  0.062 |  -1.524   5.947  0.062 |  0.94 /  0.94
+  14   -4    0 |  -2.987  11.655  0.121 |  -2.987  11.655  0.121 |  -2.987  11.655  0.121 |  0.94 /  0.94
+   6    0    0 |  -0.426   4.391 -0.024 |  -0.426   4.391 -0.024 |  -0.426   4.391 -0.024 |  4.94 /  4.94
+  10    0    0 |  -1.184  12.196 -0.067 |  -1.184  12.196 -0.067 |  -1.184  12.196 -0.067 |  4.94 /  4.94
+  14    0    0 |  -2.321  23.904 -0.130 |  -2.321  23.904 -0.130 |  -2.321  23.904 -0.130 |  4.94 /  4.94
+   6    4    0 |  -0.031   6.626 -0.070 |  -0.031   6.626 -0.070 |  -0.031   6.626 -0.070 |  8.94 /  8.94
+  10    4    0 |  -0.087  18.404 -0.195 |  -0.087  18.404 -0.195 |  -0.087  18.404 -0.195 |  8.94 /  8.94
+  14    4    0 |  -0.171  36.073 -0.382 |  -0.171  36.073 -0.382 |  -0.171  36.073 -0.382 |  8.94 /  8.94
+   6    8    0 |   0.635   8.822 -0.116 |   0.635   8.822 -0.116 |   0.635   8.822 -0.116 | 12.94 / 12.94
+  10    8    0 |   1.763  24.504 -0.323 |   1.763  24.504 -0.323 |   1.763  24.504 -0.323 | 12.94 / 12.94
+  14    8    0 |   3.455  48.028 -0.633 |   3.455  48.028 -0.633 |   3.455  48.028 -0.633 | 12.94 / 12.94
+  14    0  -10 |  -2.321  23.904 -1.388 |  -2.321  23.904 -1.388 |  -2.321  23.904 -1.388 |  4.94 /  4.94
+  14    0   10 |  -2.321  23.904  1.127 |  -2.321  23.904  1.127 |  -2.321  23.904  1.127 |  4.94 /  4.94
+
+rotors: measured rotor force R = -F_ft - G - A_plugin, body FLU [N]
+rotor_g0  V    0 w  700.0: thrust along axis  19.600 (k_T w^2 sum  19.600), perpendicular x,z   0.000   0.000 (rotor drag model  -0.000  -0.000)
+rotor_g0  V    6 w  700.0: thrust along axis  19.600 (k_T w^2 sum  19.600), perpendicular x,z  -1.355   0.000 (rotor drag model  -1.355  -0.000)
+rotor_g0  V   10 w  700.0: thrust along axis  19.600 (k_T w^2 sum  19.600), perpendicular x,z  -2.258   0.000 (rotor drag model  -2.258  -0.000)
+rotor_g0  V   14 w  700.0: thrust along axis  19.600 (k_T w^2 sum  19.600), perpendicular x,z  -3.161   0.000 (rotor drag model  -3.161  -0.000)
+rotor_g90 V    0 w  400.0: thrust along axis   6.400 (k_T w^2 sum   6.400), perpendicular x,z   0.000   0.000 (rotor drag model  -0.000   0.000)
+rotor_g90 V    6 w  400.0: thrust along axis   6.400 (k_T w^2 sum   6.400), perpendicular x,z   0.000   0.000 (rotor drag model  -0.000   0.000)
+rotor_g90 V   10 w  400.0: thrust along axis   6.400 (k_T w^2 sum   6.400), perpendicular x,z   0.000   0.000 (rotor drag model  -0.000   0.000)
+rotor_g90 V   14 w  400.0: thrust along axis   6.400 (k_T w^2 sum   6.400), perpendicular x,z   0.000   0.000 (rotor drag model  -0.000   0.000)
+rotor_g45 V    0 w  600.0: thrust along axis  14.400 (k_T w^2 sum  14.400), perpendicular x,z  -0.000   0.000 (rotor drag model  -0.000   0.000)
+rotor_g45 V    6 w  600.0: thrust along axis  14.400 (k_T w^2 sum  14.400), perpendicular x,z  -0.581   0.581 (rotor drag model  -0.581   0.581)
+rotor_g45 V   10 w  600.0: thrust along axis  14.400 (k_T w^2 sum  14.400), perpendicular x,z  -0.968   0.968 (rotor drag model  -0.968   0.968)
+written /home/gera/raptor/tiltrotor_px4/results/tunnel/tunnel_summary.json
+figure: results/tunnel/tunnel.pdf

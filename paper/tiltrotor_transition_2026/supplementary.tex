@@ -1,0 +1,438 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%  Supplementary material of "Robust Thrust-Vectoring Control of Tilt-Rotor VTOL Vehicles Across Hover,
+%  Transition, and Cruise" (G. Flores and M. T. Khasawneh)
+%  Build after the paper (cross-references through xr):
+%    pdflatex tiltrotor_transition (x2) -> pdflatex supplementary -> bibtex supplementary -> pdflatex supplementary x2
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\documentclass[10pt,letterpaper]{article}
+\usepackage[margin=0.9in]{geometry}
+\usepackage{amsmath,amssymb,amsfonts,bm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{siunitx}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{cite}
+\usepackage{url}
+\usepackage{xr}
+\externaldocument[P-]{tiltrotor_transition}
+\usepackage[hidelinks]{hyperref}
+\usepackage[font=small,labelsep=period]{caption}
+
+\renewcommand{\thesection}{S\arabic{section}}
+\renewcommand{\theequation}{S\arabic{equation}}
+\renewcommand{\thefigure}{S\arabic{figure}}
+\renewcommand{\thetable}{S\Roman{table}}
+\DeclareMathOperator{\sgn}{sgn}
+\newcommand{\vv}{\mathbf{v}}
+\newcommand{\xib}{\bm{\xi}}
+\newcommand{\ub}{\mathbf{u}}
+\newcommand{\fb}{\mathbf{f}}
+\newcommand{\pib}{\bm{\pi}}
+\newcommand{\kmin}{\underline{k}}
+\newcommand{\paper}[1]{\ref{P-#1}}
+
+\title{\textbf{Supplementary Material}\\[1mm]
+\large Robust Thrust-Vectoring Control of Tilt-Rotor VTOL Vehicles Across Hover, Transition, and Cruise}
+\author{Gerardo Flores and Mahmoud T. Khasawneh\\
+\small RAPTOR Lab, Texas A\&M International University, Laredo, TX 78041, USA}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent This document complements the paper. Equation, figure, table, and section numbers without the prefix S
+refer to the paper. Section~\ref{sec:sim} gives additional signals of the simulations of Section~\paper{sec:sims},
+Section~\ref{sec:admiss} the details of the admissibility conditions summarized in Section~\paper{ssec:admiss},
+Section~\ref{sec:impl} the software-in-the-loop implementation, Section~\ref{sec:campaign} the complete
+software-in-the-loop campaign, and Section~\ref{sec:video} the content of the supplementary video. In every time plot
+the background color marks the flight phase: hover, forward transition ($5$--$\SI{25}{s}$), cruise
+($25$--$\SI{40}{s}$), and back transition ($40$--$\SI{80}{s}$).
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Additional simulation results}\label{sec:sim}
+Figs.~\ref{fig:s_transl}--\ref{fig:s_adapt} complete Figs.~\paper{fig:flight}--\paper{fig:adapt} for the
+simulations of Section~\paper{sec:sims}, with the same parameters and disturbances.
+
+Fig.~\ref{fig:s_transl} shows the altitude and the thrust of the flight with disturbances. The thrust goes from
+$mg=\SI{19.6}{N}$ to between $1.4$ and \SI{2.5}{N} in cruise, where it balances the drag minus the force disturbance, and rises early in the back transition, when
+the wing is unloaded and the rotors, nearly vertical, carry the weight at \SI{13}{m/s}. Fig.~\ref{fig:s_inner}(c)
+shows the reaching phase of the inner loops: both sliding variables vanish in less than \SI{0.9}{s} and stay at
+zero, so that the pitch and tilt errors decay exponentially as in Theorem~\paper{thm:main}(i). The torque and the
+tilt acceleration, Fig.~\ref{fig:s_inner}(d), oscillate in counterphase with the corresponding disturbances, which
+is the exact compensation produced by the integral term of the generalized super-twisting algorithm
+\eqref{P-eq:gsta}. Fig.~\ref{fig:s_xz} shows the trajectory in the vertical plane with the thrust direction:
+vertical in hover, horizontal in cruise, and past the vertical while braking.
+
+Fig.~\ref{fig:s_nominal}(b) compares the pitch reference with and without disturbances: its oscillation in hover is
+entirely the rejection of the horizontal gust, since with the rotors vertical the pitch is the only horizontal
+actuator. Fig.~\ref{fig:s_adapt}(b) shows the lift coefficient at the commanded angle of attack: with the composite
+law the estimate tracks the one flown by the plant as soon as the wing is loaded, whereas the nominal model
+underestimates it by about $20\%$; the coefficients themselves, panels (c) and (d), are identified only after the
+back transition changes the angle of attack.
+
+\begin{figure}[!htb]\centering
+\includegraphics[width=0.95\textwidth]{fig_translational.pdf}
+\caption{Translational loop, flight with disturbances: (a) forward speed, (b) altitude, (c) position errors,
+(d) total thrust.}\label{fig:s_transl}
+\end{figure}
+
+\begin{figure}[!htb]\centering
+\includegraphics[width=0.95\textwidth]{fig_inner.pdf}
+\caption{Inner loops, flight with disturbances: (a) tilt angle, schedule, and thrust direction $\phi$, (b) pitch
+angle, allocated reference $\theta_d$, and nominal profile $\theta_{\rm ref}$, (c) sliding variables during the
+reaching phase, (d) pitching torque and tilt acceleration.}\label{fig:s_inner}
+\end{figure}
+
+\begin{figure}[!htb]\centering
+\includegraphics[width=0.95\textwidth]{fig_xz.pdf}
+\caption{Trajectory in the vertical plane, flight with disturbances, with the thrust direction at selected
+instants.}\label{fig:s_xz}
+\end{figure}
+
+\begin{figure}[!htb]\centering
+\includegraphics[width=0.95\textwidth]{fig_nominal.pdf}
+\caption{Flight without and with disturbances: (a) norm of the translational error and the ideal exponential
+benchmark of Lemma~\paper{lem:transl}(iii), (b) allocated pitch reference.}\label{fig:s_nominal}
+\end{figure}
+
+\begin{figure}[!htb]\centering
+\includegraphics[width=0.95\textwidth]{fig_adapt.pdf}
+\caption{Lift adaptation, flights with disturbances: (a) altitude error with the composite law and with the
+allocation frozen at the nominal coefficients, (b) lift coefficient at $\alpha_d$ (shown where
+$V_a>\SI{0.5}{m/s}$), (c) relative parameter error and (d) normalized estimates, with the composite law (blue)
+and with its tracking-error term alone (red).}\label{fig:s_adapt}
+\end{figure}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Admissibility and actuator constraints}\label{sec:admiss}
+Proposition~\paper{prop:admiss} reduces the admissibility of the allocation along the closed loop to conditions on
+the set $\mathcal K$, fixed by $M$ and by the bounds \eqref{P-eq:ebar}. The tilt bound $\bar e_\gamma=|e_\gamma(0)|$ is the amount
+by which the schedule must stay inside the tilt range \eqref{P-eq:tilt_range}; it vanishes when the maneuver starts
+from hover with the rotors on their schedule. The pitch
+bound $\bar e_\theta$ is the margin that $\theta_d$ must leave to $\theta_{\max}$. Both bounds hold for all $t$, and the
+errors decay exponentially, so that the margins are needed only during the initial transient. The conditions of the proposition are conservative, because they combine the worst translational and
+pitch errors at every instant, but they involve only quantities known before the flight: $M$ and $\bar e_j$ depend on
+the initial conditions, the gains, and the disturbance bounds, and the extrema of $T$, $\theta_d$, and $h'$ on
+$\mathcal K$ are computed as feasibility is checked along the reference. Compactness does not imply the admissibility conditions, it makes them verifiable, and the initial
+conditions for which the check succeeds are an estimate of the region of attraction. The result is semiglobal in this
+restricted sense: larger pitch-loop gains shorten the pitch transient and help \eqref{P-eq:cascade_cond}, but do not
+enlarge $T_{\max}$, $\theta_{\max}$, or the tilt range, which bound the admissible set independently of the gains.
+
+The conditions of Theorem~\paper{thm:main} on the allocation were also verified directly along the flights. In the
+four simulated flights of Section~\paper{sec:sims}, $|\theta_d|\le18.3^\circ$, $|\theta|\le9.7^\circ$,
+$1.4\le T\le25.4$~N, and $h'\ge5.0$, with the minimum of $h'$ in the back transition, at $t\approx56$~s; in the 50
+software-in-the-loop flights of Section~\ref{sec:campaign}, $|\theta_d|\le11.2^\circ$, $|\theta|\le11.2^\circ$,
+$0.5\le T\le29.9$~N, and $h'\ge4.0$. The limits $\theta_{\max}=25^\circ$ and $T_{\max}=40$~N of the implementation
+are never reached, and in the simulated flights the estimates stay outside the boundary layer of the projection,
+which is therefore never active (Fig.~\paper{fig:adapt}).
+
+The same set serves to check the realizability of the pitching torque \eqref{P-eq:tau}. The blending
+\eqref{P-eq:blend}, $\varsigma=\bar q/(\bar q+\bar q_0\cos^{2}\gamma)$, splits it as $l_1(T_f-T_r)\cos\gamma=(1-\varsigma)\tau$ and $\bar qS\bar cC_{m_\delta}\delta=\varsigma\tau$, which gives
+\begin{equation}
+T_f-T_r=\frac{\bar q_0\cos\gamma\,\tau}{l_1d},\qquad \delta=\frac{\tau}{d\,S\bar cC_{m_\delta}},\qquad
+d=\bar q+\bar q_0\cos^{2}\gamma ,
+\end{equation}
+so that the differential thrust vanishes together with its lever arm $\cos\gamma$ instead of dividing by
+it, and the only point where the blending is undefined, $\bar q=0$ with $\gamma=\pi/2$, is the one where no actuator
+produces a pitching torque; $d\ge d_{\min}>0$ is therefore a condition of Proposition~\paper{prop:admiss}, to be checked on $\mathcal K$, where
+the airspeed may differ from that of the reference. The bound $\bar\tau$ follows
+from the pitch law \eqref{P-eq:sig_th}, $\tau=J(-\lambda_\theta\dot e_\theta+\nu_\theta)-M_a$, with
+$\dot e_\theta=\sigma_\theta-\lambda_\theta e_\theta$ and the integral term $z_\theta=s_2-\tilde\Delta_\theta$, where $|s_2|\le\sqrt{2V_\theta(0)}$ by Lemma~\paper{lem:gsta}:
+\begin{equation}
+\bar\tau=J\Big(\lambda_\theta(\bar s+\lambda_\theta\bar e_\theta)+\beta_{1\theta}\bar s^{1/2}+\beta_{2\theta}\bar s
++\sqrt{2V_\theta(0)}+\bar\Delta_\theta\Big)+\bar M_a,\qquad \bar s=\sqrt{V_\theta(0)/\beta_{4\theta}},
+\end{equation}
+with $\bar\Delta_\theta$ and $\bar M_a$ bounds of $|\tilde\Delta_\theta|$ and $|M_a|$ on $\mathcal K$, the first one assumed in Proposition~\paper{prop:admiss} (the disturbance $\Delta_\theta$ is only assumed Lipschitz) and the second one finite by continuity. The rotor pairs
+are nonnegative when $\bar q_0|\cos\gamma||\tau|\le l_1Td$ and below their limit when the same holds with $T$
+replaced by $T_{\max}-T$.
+
+These limits were also verified along the flights, with $\bar q_0=20$~Pa, $\delta_{\max}=0.5$~rad, and a maximum
+thrust of 20~N per rotor pair. In the four simulated flights, where the plant receives $\tau$ directly and the split
+is evaluated afterwards, $d\ge20$~Pa, $|\delta|\le26.7^\circ$ during the initial transient and $|\delta|\le3.2^\circ$
+for $t>2$~s, and the pair thrusts stay within $[0.7,13.4]$~N. In the 50 software-in-the-loop flights,
+$d\ge20$~Pa, $|\delta|\le7.1^\circ$, and the pair thrusts stay within $[0.2,15.1]$~N. Individual rotors reach zero
+thrust only on the circle with wind, during the transitions and for less than $3\%$ of the flight, when the roll and
+yaw differential of the lateral stabilizer is added within each pair; at those instants the mixer scales that
+differential down, so that the pair thrusts, which realize the law, are kept and only the lateral torque is reduced.
+
+Regarding \eqref{P-eq:dist_lip}: since $\theta_d$ depends on $\ub$, $\vv$, $\gamma$, and $\hat\pib$, the derivative
+of $\tilde\Delta_\theta$ involves $\dddot\theta_d$, hence the second derivatives of $\Delta_x,\Delta_z$ and of the
+plant forces, the third derivatives of $\hat\fb$ and of the measured $\gamma$, the fifth derivatives of the reference (almost everywhere),
+and the second derivative of $\dot{\hat\pib}$. The terms generated by the controller are bounded by construction, and the
+others require the following conditions.
+\begin{itemize}
+\item \emph{Aerodynamic model}: $\fb=V_a^{2}\,\mathbf g(\vartheta,\theta)$ with $\mathbf g$ smooth and bounded, so
+that its $k$-th derivatives with respect to $\vv$ are homogeneous of degree $2-k$: bounded for $k\le2$, although
+discontinuous at $\vv=0$ for $k=2$, and of order $V_a^{-1}$ for $k=3$. The plant forces enter $\dddot\theta_d$ through
+their second derivatives only, which are bounded, whereas $\hat\fb$ enters through its third derivatives, which the
+factor $\chi$ makes bounded: $\hat\fb$ vanishes for $V_a\le V_0$ and is smooth elsewhere. The difference $(1-\chi)\fb$
+is confined to $V_a<2V_0$ and is part of $\Delta_x,\Delta_z$; it is also the reason why $\chi$ helps the
+identification, since below $V_0$ the angle of attack computed from $\vv$ has no physical meaning. In the simulated
+flight with disturbances the airspeed stays below 0.84~m/s during the initial hover transient while the computed angle
+of attack reaches $168^\circ$; without $\chi$, the adaptive law lowered $\hat C_{L_\alpha}$ from 4.0 to 3.47 within the
+first second on this basis.
+\item \emph{Projection}: with $\Gamma$ diagonal, each component of $\mathbf s=\Gamma\mathbf w$ is corrected to
+$s_j-c_j^{+}\psi(s_j)+c_j^{-}\psi(-s_j)$, where $c_j^{\pm}$ are $C^{3}$ functions of $\hat\pi_j$ that rise from $0$ to
+$1$ across the boundary layer of width $\varepsilon$ at the upper and lower bounds of $\Pi$, and
+$\psi(s)=\frac12\big(s+\sqrt{s^{2}+\mu^{2}}\big)\ge\max\{0,s\}$, in the spirit of \cite{Pomet:TAC1992}. At the upper
+bound $c_j^{+}=1$ and $\dot{\hat\pi}_j=s_j-\psi(s_j)<0$, and symmetrically at the lower bound, so that $\Pi$ is
+invariant; in the layer $\tilde\pi_j=\pi_j-\hat\pi_j$ has the same sign as the correction when
+$\pib\in\Pi_\varepsilon$, which gives the inequality used in the proof. The operator is of class $C^{3}$
+in $\hat\pib$ and $\mathbf w$ and coincides with $\Gamma\mathbf w$ outside the layer; in the simulated flights the
+estimates never enter it.
+\item \emph{Memory}: the weights $w_j(t)$ are $C^{3}$ in time and their derivatives are bounded by $c/\tau_m$, so that
+the memory term of \eqref{P-eq:adapt} and $\dot{\hat\pib}$ are continuously differentiable along the flight, whatever
+the number of recordings. With the previous version of the law, in which samples entered and left at once,
+$|\sigma_\theta|$ reached $10^{-3}$~rad/s after the initial transient ($t>2$~s) of the simulated flight with
+disturbances, through the jumps of $\dot\theta_d$; with the weights it stays below $6\times10^{-7}$~rad/s.
+\item \emph{Disturbances and reference}: $\Delta_x,\Delta_z$ with two bounded derivatives and $\Delta_\theta$ with one;
+fourth derivatives of $x_d,z_d$ and second derivative of $\gamma_d$ Lipschitz, as for the polynomial profiles of
+Section~\paper{sec:sims}, whose highest derivatives are bounded and piecewise continuous.
+\item \emph{Tilt loop}: $\dddot\gamma$ contains the derivative of $\nu_\gamma$, and the term
+$-\beta_{1\gamma}\lceil\sigma_\gamma\rfloor^{1/2}$ has the derivative $-\beta_{1\gamma}\dot\sigma_\gamma/(2|\sigma_\gamma|^{1/2})$,
+unbounded where $\sigma_\gamma$ crosses zero during the reaching phase. On the sliding set, $\sigma_\gamma\equiv0$ and
+$\nu_\gamma=z_\gamma$, whose derivative is bounded; this is why Corollary~\paper{cor:inner} starts from that set. In the
+software-in-the-loop flights the profile starts after a hover, with the tilt loop on its sliding set; in the simulated
+flights the tilt loop reaches it at $t=0.35$~s and the pitch loop at $t=0.82$~s, which is the time origin of the
+analysis for those flights.
+\end{itemize}
+Under these conditions the bound $\delta_\theta$ is finite on the set $\mathcal K$ of
+Proposition~\paper{prop:admiss}; its only role in the design is the margin with which the pitch gains are chosen.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Software-in-the-loop implementation}\label{sec:impl}
+\subsection{Platform and verification}
+The controller of Section~\paper{sec:control} is a C++ module of PX4 \cite{Meier:ICRA2015} v1.17 running at
+\SI{1}{kHz} in offboard mode, flown with Gazebo Harmonic \cite{Koenig:IROS2004} at \SI{1}{kHz} physics in lockstep.
+The law is written once, in a core independent of the PX4 middleware, and compiled both into the module and into a
+host simulator. Replaying the reference implementation of Section~\paper{sec:sims} step by step, the host reproduces
+every signal of the law to a relative error below $10^{-9}$, with identical performance metrics; a flight log
+replayed through the host core reproduces the outputs of the module to a relative error below $10^{-4}$
+($5\times10^{-3}$ for the tilt loop, which amplifies the single-precision tilt measurements). In hover, the thrust
+commanded by the module, \SI{19.605}{N}, equals the thrust realized by the simulated motors and $mg=\SI{19.613}{N}$
+within \SI{8}{mN}. The delay from the inertial sample to the actuator command is below \SI{2}{ms}.
+
+\subsection{Vehicle model}
+The vehicle has the parameters of Table~\paper{tab:params}. A Gazebo plugin realizes the aerodynamics of
+Section~\paper{sec:system}, eqs.~\eqref{P-eq:aero}--\eqref{P-eq:fxfz}, $C_m(\alpha)$, and $C_{m_\delta}$, with the
+plant lift coefficients; in a virtual wind tunnel it reproduces the model forces and moments within \SI{1}{mN} and
+\SI{1}{mN.m}. For reversed flow, $|\alpha|>\SI{2}{rad}$, which occurs in hover with a tail wind, $C_L$,
+$C_D-C_{D_0}$, and the angle-of-attack part of $C_m$ fade linearly to zero at $|\alpha|=\pi$, so that the force is
+continuous. The rotors follow a first-order thrust response with time constants of \SI{12.5}{ms} for rising and
+\SI{25}{ms} for falling thrust; the rotor drag of the Gazebo motor model is disabled. The tilt mechanism and the
+elevator are geared position servos: the command response is the identified second-order system
+($\omega_n=\SI{30}{rad/s}$, $\zeta=0.85$) and the joint is driven to it, so that the fuselage motion does not
+back-drive it. Step identification over \SI{5}{\degree}--\SI{90}{\degree} gives $\omega_n=30.4$--$\SI{31.2}{rad/s}$
+and $\zeta=0.855$--$0.866$, with no delay beyond the \SI{1}{ms} output step. The tilt command is the double integral
+of $u_\gamma$ at the control rate, and the loop is closed on the measured joint angle and rate.
+
+The lateral-directional dynamics, which the longitudinal law does not address, are held by a minimal support
+stabilizer: roll and heading hold with a weak lateral-position loop through the roll reference (limited to
+\SI{5}{\degree}), realized by in-pair differential thrust and elevons with the blending \eqref{P-eq:blend}. For the
+flights on a circle, the law receives the arc length as $x$ and the radial deviation as the lateral position, and the
+stabilizer adds the yaw rate $V/R$ and the coordinated-turn bank angle $\arctan(V^2/(Rg))$
+(\SI{11.3}{\degree} in cruise) as feedforwards.
+
+\subsection{State estimation and measurement processing}
+The PX4 estimator (EKF2) fuses the inertial unit with an external position, velocity, and heading measurement at
+\SI{200}{Hz} (motion-capture-like, \SI{3}{mm} noise) in scenarios S1--S3, and with GPS (\SI{30}{Hz}), barometer, and
+magnetometer in the GPS run. The law reads the estimate at \SI{100}{Hz} and the angular rates at \SI{1}{kHz}. The
+following functions adapt the inputs of the law to these measurements without changing it:
+\begin{itemize}
+\item Between estimator samples, the position is extrapolated with the estimated velocity.
+\item The accelerations used in \eqref{P-eq:zeta} and in $\dot\theta_d$ are the derivative of the estimated
+velocity filtered by $s/(\tau s+1)$, $\tau=\SI{10}{ms}$, because the accelerations of the estimator carry a fraction
+of gravity through its attitude error; the thrust in \eqref{P-eq:zeta} is the commanded thrust filtered by the
+motor model.
+\item With wind, the aerodynamic terms of the law are evaluated with the air-relative velocity $\vv-w\,\mathbf h$,
+where $\mathbf h$ is the path tangent and $w$ the along-track wind estimated from a pitot tube. The differential
+pressure is low-pass filtered (\SI{50}{ms}) and converted to the airspeed $v_a$ along the body axis $\mathbf b$, and
+\begin{equation}
+w=\frac{\vv\cdot\mathbf b-v_a}{\mathbf h\cdot\mathbf b},
+\end{equation}
+low-pass filtered with a time constant of \SI{0.5}{s}, is updated while $v_a>\SI{2}{m/s}$ and
+$\mathbf h\cdot\mathbf b>0.7$. The aerodynamic model of the paper holds for flow from the front; a tail-wind
+estimate is therefore limited so that the airspeed seen by the law stays at or above \SI{2}{m/s} (zero below that
+ground speed). Without this limit, a \SI{2.5}{m/s} tail wind produced reversed flow in the model at the end of the
+back transition, the estimate of $C_{L_\alpha}$ reached its lower bound, and the vehicle lost control near hover in
+half of the runs. With zero wind the arithmetic of the law is that of the reference.
+\end{itemize}
+
+\subsection{Simulated environment}
+Scenario S2 applies the disturbances of Section~\paper{sec:sims} as forces $m\Delta_x$, $m\Delta_z$ and the torque
+$J\Delta_\theta$ at the center of mass, and $\Delta_\gamma$ as an acceleration of the tilt servo. Scenario S3 applies
+a uniform wind $\mathbf w=\big(w_0+g(t)+u(t)\big)\mathbf e$ along the initial heading: a steady component
+$w_0=\pm\SI{2.5}{m/s}$ (head or tail), three $1-\cos$ gusts $g$ of \SI{1.5}{m/s} and \SI{3}{s} at $t=12$, $32$, and
+\SI{60}{s} of the profile (forward transition, cruise, back transition), and first-order Gauss--Markov turbulence
+$u$ of \SI{0.3}{m/s} with a correlation time of \SI{1}{s}, seeded with the run number. The wind enters only the
+air-relative velocity of the aerodynamic model, and the applied wind is logged. Table~\ref{tab:s_env} lists the
+settings of PX4 and Gazebo that differ from their defaults; none of them changes the law or the model of the paper.
+
+\begin{table}[!htb]\centering\small
+\caption{Settings of the simulation environment that differ from the PX4 and Gazebo defaults.}\label{tab:s_env}
+\begin{tabular}{p{0.46\textwidth}p{0.46\textwidth}}
+\toprule
+Observed effect & Setting \\
+\midrule
+Servo outputs quantized in 1000 steps: the tilt command toggled between steps of \SI{0.12}{\degree}, which chattered
+the tilt and pitch loops at \SI{70}{Hz} & Servo output range of 60000 steps (\SI{0.002}{\degree}) \\
+The multicopter land detector reads a thrust setpoint that direct actuator control does not publish: ``landed'' in
+flight & The module publishes the thrust setpoint; touchdown detected by height \\
+Gazebo converts positions with the WGS84 ellipsoid, the estimator with a sphere: \SI{0.28}{\%} east--west scale
+difference & Vehicle spawned heading north (\SI{0.015}{\%} along the path) \\
+Airspeed and sideslip fusion produced a false wind estimate in the estimator; accelerometer-bias estimation traded
+tilt for bias during transitions & Airspeed and sideslip fusion off; gyro-bias estimation only \\
+The Gazebo magnetometer, through the PX4 bridge, does not follow the pitch of the vehicle: heading errors up to
+\SI{16}{\degree} in the GPS run & PX4 simulated magnetometer: heading error below \SI{1}{\degree} \\
+The Gazebo airspeed sensor ignores the wind of the aerodynamic plugin & Pitot simulated by the aerodynamic plugin
+with the same air-relative velocity (\SI{1}{Pa} noise, \SI{100}{Hz}) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Software-in-the-loop campaign}\label{sec:campaign}
+Each scenario was flown five times on the straight path of the paper and five times on a circle of radius
+$630/(2\pi)=\SI{100.3}{m}$ at constant altitude, one turn, with the same profile; 50 flights in total, all
+completed. Before every flight the load of other processes was checked to be below $0.3$ cores. The errors are measured
+on the simulator ground truth over $t>\SI{10}{s}$. Table~\ref{tab:s_campaign} completes Table~\paper{tab:sitl}
+with the circle, the tilt error, and the lateral (line) or radial (circle) deviation.
+
+\begin{table}[!htb]\centering\small
+\caption{Software-in-the-loop campaign, mean $\pm$ standard deviation of five runs (ground truth). $y$: lateral
+deviation (line) or radial deviation (circle).}\label{tab:s_campaign}
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{llcccccc}
+\toprule
+Path & Scenario & $\max|e_x|$ [m] & $\max|e_z|$ [m] & RMS $e_z$ cruise [mm] & $\|\tilde\pib\|/\|\pib\|$ &
+$\max|e_\gamma|$ [deg] & $\max|y|$ [m] \\
+\midrule
+Line & S1 & $0.048\pm0.021$ & $0.031\pm0.002$ & $4.4\pm1.8$ & $0.009\pm0.005$ & $0.05$ & $0.63\pm0.21$ \\
+ & S2 & $0.148\pm0.016$ & $0.060\pm0.009$ & $25.9\pm1.5$ & $0.017\pm0.012$ & $0.05$ & $0.49\pm0.12$ \\
+ & S3 head & $0.069\pm0.022$ & $0.073\pm0.014$ & $30.6\pm3.8$ & $0.028\pm0.012$ & $0.05$ & $0.63\pm0.24$ \\
+ & S3 tail & $0.071\pm0.008$ & $0.268\pm0.038$ & $62.8\pm13.5$ & $0.085\pm0.025$ & $0.05$ & $0.56\pm0.06$ \\
+ & S1 GPS & $0.167\pm0.016$ & $0.205\pm0.033$ & $150.3\pm32.7$ & $0.018\pm0.004$ & $0.05$ & $0.74\pm0.18$ \\
+\midrule
+Circle & S1 & $0.037\pm0.005$ & $0.036\pm0.005$ & $4.7\pm3.4$ & $0.011\pm0.006$ & $0.05$ & $0.59\pm0.05$ \\
+ & S2 & $0.174\pm0.007$ & $0.054\pm0.001$ & $26.9\pm1.4$ & $0.018\pm0.014$ & $0.05$ & $1.23\pm0.04$ \\
+ & S3 head & $0.183\pm0.020$ & $0.092\pm0.016$ & $42.4\pm2.7$ & $0.040\pm0.013$ & $0.05$ & $2.94\pm0.26$ \\
+ & S3 tail & $0.188\pm0.024$ & $0.271\pm0.028$ & $26.3\pm3.7$ & $0.116\pm0.031$ & $0.05$ & $6.94\pm0.98$ \\
+ & S1 GPS & $0.395\pm0.034$ & $0.181\pm0.088$ & $85.0\pm64.1$ & $0.054\pm0.019$ & $0.06$ & $0.84\pm0.24$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Nominal flight against the simulation}
+Fig.~\ref{fig:s_sitl_s1} compares a flight of S1 with the simulation of Section~\paper{sec:sims} repeated with the
+identified actuator dynamics and the \SI{100}{Hz} sampling of the estimator: the speed and the thrust are
+indistinguishable, the altitude stays within \SI{4}{cm} of its reference in both, and the horizontal error is
+\SI{5}{cm} in the flight against \SI{2}{cm} in the simulation. The difference comes from the six-degree-of-freedom
+dynamics and the estimator, which the simulation does not have.
+
+\begin{figure}[!htb]\centering
+\includegraphics[width=0.95\textwidth]{supp/sitl_s1_translational.pdf}
+\caption{Software-in-the-loop flight, scenario S1, against the simulation with the identified actuator dynamics and
+the estimator sampling: (a) forward speed, (b) altitude, (c) position errors, (d) total thrust.}\label{fig:s_sitl_s1}
+\end{figure}
+
+\subsection{Disturbances and wind}
+Fig.~\ref{fig:s_sitl_s2} shows a flight of S2 against the simulation with the same disturbances; the errors and the
+inner-loop signals follow those of the simulation. Fig.~\ref{fig:s_wind} shows the along-track wind estimated from
+the pitot against the applied one: with a head wind the estimate follows the steady wind, the gusts, and the
+turbulence within the filter lag; with a tail wind it starts only when the airspeed exceeds \SI{2}{m/s}
+($t\approx\SI{14}{s}$) and is held when the airspeed falls below that value at the end of the back transition. For
+comparison, without the wind estimate the head wind drove both lift estimates to the upper bound of the projection
+box, $1.40$ and $1.25$ times the plant values, and the altitude error reached \SI{0.62}{m} in the cruise gust, since
+the law took the inertial speed as the airspeed. With the estimate, the maximum altitude error is \SI{0.07}{m}.
+
+The tail wind, Fig.~\ref{fig:s_tail}, produces the largest altitude error of the campaign, $0.23$--$\SI{0.33}{m}$ at
+$t=14.3$--$\SI{14.6}{s}$ in every run: until the pitot resolves the airspeed, the law flies the forward transition
+with a zero wind estimate, the model overestimates the lift, and the gust at \SI{12}{s} adds to it; afterwards the
+error stays below \SI{0.25}{m} in cruise, where the gust at \SI{32}{s} acts, and below \SI{0.07}{m} in the back transition. With GPS and a barometer,
+Fig.~\ref{fig:s_gps}, the altitude error is that of the estimated height (mean cruise offset between $103$ and
+\SI{187}{mm} across runs). On the circle, the horizontal error with GPS, \SI{0.40}{m}, is consistent with the scale difference
+between the ellipsoid of the simulator and the sphere of the estimator, which on the circle acts also along the
+east--west displacement.
+
+\begin{figure}[!htb]\centering
+\includegraphics[width=0.95\textwidth]{supp/sitl_s2_translational.pdf}\\[1mm]
+\includegraphics[width=0.95\textwidth]{supp/sitl_s2_inner.pdf}
+\caption{Software-in-the-loop flight, scenario S2, against the simulation with the same disturbances. Top:
+(a) forward speed, (b) altitude, (c) position errors, (d) total thrust. Bottom: (a) tilt angle, (b) pitch angle,
+(c) pitch error, (d) inner-loop inputs.}\label{fig:s_sitl_s2}
+\end{figure}
+
+\begin{figure}[!htb]\centering
+\includegraphics[width=0.95\textwidth]{supp/F3_wind.pdf}
+\caption{Along-track wind estimated from the pitot tube against the applied wind, (a) head wind and (b) tail wind,
+first run of each scenario (positive: tail wind).}\label{fig:s_wind}
+\end{figure}
+
+\begin{figure}[!htb]\centering
+\includegraphics[width=0.95\textwidth]{supp/sitl_s3_tail_translational.pdf}
+\caption{Software-in-the-loop flight with tail wind (scenario S3, run 1), against the nominal simulation without
+wind: (a) forward speed, (b) altitude, (c) position errors, (d) total thrust.}\label{fig:s_tail}
+\end{figure}
+
+\begin{figure}[!htb]\centering
+\includegraphics[width=0.95\textwidth]{supp/sitl_gps_translational.pdf}
+\caption{Software-in-the-loop flight with the estimator aided by GPS and a barometer (scenario S1, run 1), against
+the nominal simulation: (a) forward speed, (b) altitude, (c) position errors, (d) total thrust.}\label{fig:s_gps}
+\end{figure}
+
+\subsection{Lift identification}
+Fig.~\ref{fig:s_clhat} shows the lift estimates of the 40 flights of S1--S3. In S1 they reproduce the identification
+predicted by Theorem~\paper{thm:main}(iv): $\lambda_{\min}(\Omega)$ is $0.008$ after the forward transition and $1.12$
+at the end, and the parameter error falls below $5\%$ at $t=\SI{46}{s}$ on average, once the back transition has
+changed the angle of attack. During the forward transition and the cruise, flown at a nearly constant angle of
+attack, only the lift at the operating point is identified, and the two coefficients move along the weakly
+identified direction, as discussed in Remark~\paper{rem:interp}. With disturbances and wind they remain in a residual
+set of a few percent. On the circle with a head wind at the start, $\hat C_{L_0}$ ends near $0.18$: the wind is fixed
+in the world, so that in one turn it is head, cross, and tail wind, and the along-track estimate does not see the
+cross component.
+
+\begin{figure}[!htb]\centering
+\includegraphics[width=0.95\textwidth]{supp/F3_cl_hat.pdf}
+\caption{Lift estimates of every flight of S1 (blue), S2 (red, dashed), S3 head wind (black, dash-dot), and S3 tail wind
+(green, dotted): (a)--(b) $\hat C_{L_0}$ and (c)--(d) $\hat C_{L_\alpha}$, straight path (left) and circle (right); the
+horizontal lines are the plant values.}\label{fig:s_clhat}
+\end{figure}
+
+\subsection{Circle}
+Fig.~\ref{fig:s_circle} shows the errors on the circle. The longitudinal errors are those of the straight path. The
+radial deviation reaches \SI{2.9}{m} with a head wind at the start and \SI{6.9}{m} with a tail wind at the start:
+with the wind fixed in the world the vehicle meets a cross wind for part of the turn, and the minimal lateral
+stabilizer, which holds the heading against the weathercock moment with a roll limit of \SI{5}{\degree} for the
+lateral correction, lets it drift. The lateral-directional control is outside the scope of the paper.
+
+\begin{figure}[!htb]\centering
+\includegraphics[width=0.95\textwidth]{supp/F3_circle.pdf}
+\caption{Flights on the circle, run 1 of each scenario: (a) error along the circle, (b) altitude error, (c) radial
+deviation.}\label{fig:s_circle}
+\end{figure}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Proof of Lemma~\paper{lem:transl}(iii)}\label{sec:proof_iii}
+With known lift, $\tilde\pib\equiv0$, and exact pitch, $e_\theta\equiv0$, inequality \eqref{P-eq:Vt_dot} holds for
+$V_t=\tfrac12\|\xib\|^{2}$ itself with $\Phi=0$ and $\mathbf p=0$; in terms of $y=\sqrt{2V_t}$ it reads
+\begin{equation}
+D^{+}y\le-\underline k\,y-\tfrac14\underline k'y^{3}+\bar\delta .
+\end{equation}
+With $\bar\delta=0$ this gives \eqref{P-eq:xi_bound}. If $\bar\delta>0$, whenever $y\ge y_r$ one has
+$\tfrac14\underline k'y^{3}\ge2\bar\delta$, so $D^{+}y\le-\underline k\,y-\tfrac18\underline k'y^{3}$, and integrating
+$D^{+}y\le-\tfrac18\underline k'y^{3}$ gives $y(t)^{-2}\ge y(0)^{-2}+\tfrac14\underline k't\ge\tfrac14\underline k't$,
+that is, $y(t)\le(4/(\underline k't))^{1/2}$: the set $\{y\le y_r\}$ is reached no later than $t_r$ for every initial
+condition. Inside it, $D^{+}y\le-\underline k\,y+\bar\delta$, which gives the last bound of part (iii).
+
+\section{Supplementary video}\label{sec:video}
+The video (\SI{4}{min}, narrated) shows software-in-the-loop flights recorded in Gazebo with a camera that follows
+the vehicle, next to the signals of the paper drawn live (position errors, pitch, tilt and speed, normalized lift
+estimates) with the flight phase marked: the nominal transition (S1); the transition with the disturbances of the
+paper (S2); the same profile on a circle of radius \SI{100}{m}, with a far view and a view of the whole circle in
+which the path is colored by flight phase; the head and tail wind with gusts (S3); and the circle with wind. Each
+flight segment states the largest errors of the five runs of its scenario or of the recorded flight.
+
+\bibliographystyle{IEEEtaes}
+\bibliography{IEEE_biblioCONVERTIBLE_verified}
+\end{document}

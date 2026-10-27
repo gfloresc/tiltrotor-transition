@@ -1,0 +1,113 @@
+{
+ "rates_Hz": {
+  "trc_debug": 1000.0,
+  "actuator_motors": 1000.0,
+  "actuator_servos": 1000.0,
+  "actuator_outputs": 1000.0,
+  "actuator_outputs_1": 1000.0,
+  "tiltrotor_joints": 1000.0,
+  "vehicle_angular_velocity": 1000.0,
+  "vehicle_attitude": 1000.0,
+  "vehicle_local_position": 100.0
+ },
+ "verification_5_5": {
+  "window_s": [
+   131.76,
+   136.77
+  ],
+  "m_g_N": 19.6133,
+  "T_module_N": 19.606212615966797,
+  "T_actuator_motors_N": 19.606157302856445,
+  "T_esc_kTw2_N": 19.606319427490234,
+  "T_gz_rotor_speed_N": 19.61282730102539,
+  "esc_w_over_1000sqrt_v": 1.0000038146972656,
+  "z_err_mean_m": 0.009385633282363415,
+  "cl_hat": [
+   0.20000000298023224,
+   4.0
+  ]
+ },
+ "delays_ms": {
+  "imu_sample_to_actuator_motors": [
+   0.0,
+   0.0
+  ],
+  "imu_sample_to_actuator_servos": [
+   0.0,
+   0.0
+  ],
+  "actuator_motors_to_outputs": [
+   0.0,
+   1.0,
+   30669
+  ],
+  "actuator_servos_to_outputs": [
+   0.0,
+   1.0,
+   29873
+  ],
+  "gz_pipeline_identified": {
+   "motors": 2.0,
+   "servos": 1.0
+  },
+  "total_motor": 2.0,
+  "total_servo": 1.0
+ },
+ "measurement_lags_ms": {
+  "ekf_x_vs_vision": [
+   -0.9999999999999836,
+   0.002586389541411039
+  ],
+  "ekf_z_vs_vision": [
+   -1.2499999999999838,
+   0.002597824302592577
+  ],
+  "vision_rate_Hz": 33.3,
+  "ekf_minus_vision_rms_m": [
+   0.007507529197189345,
+   0.0031727934751513962,
+   0.0031801364615438835
+  ],
+  "ekf_z_vs_groundtruth": [
+   -1.2499999999999838,
+   0.0008902661895083812
+  ],
+  "ekf_vz_vs_groundtruth": [
+   -6.7499999999999885,
+   0.006590153730004818
+  ],
+  "ekf_ax_vs_raw_accel": [
+   0.5000000000000178,
+   0.18610149938367382
+  ],
+  "ekf_az_vs_raw_accel": [
+   7.000000000000024,
+   0.30187429212505157
+  ],
+  "angular_velocity_q_vs_raw_gyro": [
+   0.750000000000018,
+   0.0006237733367512737
+  ],
+  "angular_velocity_p_vs_raw_gyro": [
+   0.750000000000018,
+   0.0005296560007981029
+  ],
+  "note": "[lag ms (timestamp_sample based), rms residual]; ground truth at 50 Hz"
+ },
+ "hover": {
+  "z_err_rms_m": 0.009530180133879185,
+  "x_err_max_m": 0.03308665007352829,
+  "roll_max_deg": 0.14340347051620483,
+  "heading_err_max_deg": 0.0064460765570402145,
+  "theta_err_max_deg": 0.15689204633235931,
+  "gamma_err_max_deg": 0.0222065057605505,
+  "sigma_th_std": 0.0022704442963004112,
+  "sigma_th_sign_flips_per_s": 40.34151547491996,
+  "sigma_ga_std": 0.005890015047043562,
+  "sigma_ga_sign_flips_per_s": 7.68409818569904,
+  "tau_std_Nm": 0.010865460149943829,
+  "T_std_N": 0.01340419240295887,
+  "u_gamma_std": 0.17551268637180328,
+  "delta_std_deg": 0.5187861919403076
+ }
+}

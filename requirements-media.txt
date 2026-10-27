@@ -1,0 +1,4 @@
+# .venv-media: offline neural text-to-speech for the narration of the supplementary video
+# (scripts/video_narration.py). Model files in third_party/kokoro/ (scripts/setup_media_env.sh).
+kokoro-onnx==0.6.1
+soundfile==0.14.0

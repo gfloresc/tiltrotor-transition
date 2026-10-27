@@ -1,0 +1,63 @@
+# TiltCore vs pack v19 references (2026-10-26, PX4 04795394e5)
+
+## replay (algorithm, step by step)
+replayed 90000 rows (continuous)
+column            max rel    max abs      scale  first t > 1e-09
+tau              2.67e-07   1.46e-07      0.545  0.886
+hprime           4.37e-10   3.55e-08       81.4  -
+theta_d_dot      2.81e-11   1.67e-11      0.592  -
+sigma_th         1.09e-11   1.67e-11       1.52  -
+dCL0_hat         1.27e-13   8.20e-15     0.0648  -
+worst relative difference 2.67e-07 (tau) over 49 columns, 90000 rows
+replayed 90000 rows (measured, v18)
+column            max rel    max abs      scale  first t > 1e-09
+hprime           2.33e-10   1.78e-08       76.3  -
+tau              1.21e-11   6.70e-12      0.552  -
+theta_d_dot      5.39e-12   5.55e-12       1.03  -
+sigma_th         3.66e-12   5.55e-12       1.52  -
+dCL0_hat         1.16e-14   4.50e-15      0.387  -
+worst relative difference 2.33e-10 (hprime) over 53 columns, 90000 rows
+replayed 90000 rows (measured, v18)
+column            max rel    max abs      scale  first t > 1e-09
+hprime           1.22e-10   1.03e-08       83.8  -
+tau              1.16e-11   6.64e-12      0.573  -
+theta_d_dot      1.11e-11   1.11e-11          1  -
+sigma_th         7.06e-12   1.11e-11       1.57  -
+dCLa_hat         1.89e-14   1.21e-14      0.639  -
+worst relative difference 1.22e-10 (hprime) over 53 columns, 90000 rows
+
+## closed loop
+tilt_sim mode=continuous dist=1 v18=0: final x 630.011505 z 20.011119 theta 0.017638 gamma -0.000000 CL (0.246043, 4.735866)
+column            max rel    max abs      scale  first t > 1e-09
+I_th             4.01e-03   5.00e-03       1.25  24.589
+tau              3.38e-04   1.84e-04      0.545  0.877
+tau_applied      3.38e-04   1.84e-04      0.545  0.877
+q                2.73e-06   2.49e-06      0.911  1.728
+sigma_th         1.64e-06   2.49e-06       1.52  3.455
+worst relative difference 4.01e-03 (I_th) over 49 columns, 90000 rows
+tilt_sim mode=measured dist=1 v18=1: final x 630.011730 z 20.012176 theta 0.017869 gamma 0.000142 CL (0.248665, 4.788361)
+column            max rel    max abs      scale  first t > 1e-09
+tau              6.24e-10   3.44e-10      0.552  -
+hprime           6.00e-10   4.58e-08       76.3  -
+dCLa_hat         1.15e-10   1.19e-10       1.04  -
+dCL0_hat         1.08e-10   4.20e-11      0.387  -
+theta_d_dot      1.08e-10   1.11e-10       1.03  -
+worst relative difference 6.24e-10 (tau) over 53 columns, 90000 rows
+tilt_sim mode=measured dist=0 v18=1: final x 630.000003 z 20.000705 theta -0.000219 gamma -0.000204 CL (0.252072, 4.830693)
+column            max rel    max abs      scale  first t > 1e-09
+hprime           5.45e-10   4.57e-08       83.8  -
+tau              3.07e-10   1.76e-10      0.573  -
+dCL0_hat         1.67e-10   4.32e-11      0.259  -
+dCLa_hat         1.61e-10   1.03e-10      0.639  -
+theta_d_dot      6.08e-11   6.11e-11          1  -
+worst relative difference 5.45e-10 (hprime) over 53 columns, 90000 rows
+
+## SPEC 9 metrics
+| run | max|e_x| [m] | max|e_z| [m] | RMS e_z cruise [mm] | param. err. | t to 5 % [s] | max|e_gamma| [deg] | max|e_theta| fwd/back [deg] | T max [N] | lambda_min fwd/end |
+|---|---|---|---|---|---|---|---|---|---|
+| host_continuous.csv | 0.126 | 0.048 | 3.3 | 0.013 | 45.9 | 0.00 | 0.00 / 0.00 | 25.4 | 0.0021 / 0.96 |
+| reference.csv | 0.126 | 0.048 | 3.3 | 0.013 | 45.9 | 0.00 | 0.00 / 0.00 | 25.4 | 0.0021 / 0.96 |
+| host_measured.csv | 0.153 | 0.050 | 20.0 | 0.002 | 46.3 | 0.04 | 0.84 / 0.83 | 25.4 | 0.0055 / 1.32 |
+| reference_measured.csv | 0.153 | 0.050 | 20.0 | 0.002 | 46.3 | 0.04 | 0.84 / 0.83 | 25.4 | 0.0055 / 1.32 |
+| host_measured_nominal.csv | 0.022 | 0.031 | 1.9 | 0.006 | 39.8 | 0.04 | 0.41 / 0.33 | 25.4 | 0.0056 / 1.10 |
+| reference_measured_nominal.csv | 0.022 | 0.031 | 1.9 | 0.006 | 39.8 | 0.04 | 0.41 / 0.33 | 25.4 | 0.0056 / 1.10 |
