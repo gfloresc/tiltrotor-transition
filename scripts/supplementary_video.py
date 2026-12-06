@@ -39,6 +39,7 @@ LOGOS = os.path.join(ROOT, 'third_party', 'logos')
 RAPTOR = os.path.join(ROOT, 'media', 'raptorlogo.png')
 CLIP_T0 = 3.0         # length of the title card of the clips (compose_video.py) [s]
 W, H, FPS = 1920, 1080, 30
+REPO = 'github.com/gfloresc/tiltrotor-transition'
 WHITE, INK, TEXT, MUTED, BLUE, RULE = ((255, 255, 255), (28, 40, 64), (45, 48, 54), (110, 116, 126),
                                        (0, 94, 184), (205, 210, 218))
 # Arial from the Windows installation of this machine when it is mounted (Liberation Sans, its metric clone, otherwise)
@@ -241,10 +242,11 @@ def cover(name, seconds=6.0):
 
 
 def end(name, seconds=5.0):
-    """Last slide: title, authors and affiliations, logos."""
+    """Last slide: title, authors and affiliations, link to the code repository, logos."""
     im = Image.new('RGBA', (W, H), (*WHITE, 255))
     d = ImageDraw.Draw(im)
-    title_block(d, 240)
+    y = title_block(d, 240)
+    centered(d, y + 10, 'Code: ' + REPO, 'sans', 34, BLUE)
     logo_row(im, H - 170, gap=96)
     write_still(name, im, seconds)
 
