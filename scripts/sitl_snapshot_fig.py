@@ -83,7 +83,7 @@ def main():
     for k, (st, tk) in enumerate(zip(stills, times)):
         x0 = L + k * (pw + gap)
         ax = fig.add_axes([x0 / FW, (FH - ph) / FH, pw / FW, ph / FH])
-        ax.imshow(np.asarray(st))
+        ax.imshow(np.asarray(st), interpolation='none')   # full resolution in the PDF (not resampled at 100 dpi)
         ax.set_xticks([]); ax.set_yticks([]); ax.grid(False)
         i = int(np.argmin(np.abs(r.t.to_numpy() - tk)))
         ax.text(0.02, 0.97, f'({chr(97 + k)}) {names[k]}', transform=ax.transAxes, ha='left', va='top', fontsize=7,
