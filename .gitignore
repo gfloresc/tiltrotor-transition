@@ -1,5 +1,5 @@
 # PX4 source lives in its own repository (branch tiltrotor-transition)
-PX4-Autopilot/
+/PX4-Autopilot/
 # large/generated artifacts
 *.ulg
 *.npy

@@ -1,0 +1,11 @@
+# Pixhawk 6X target with the tilt-rotor transition controller (tiltrotor_ctrl). To fit the flash, it drops modules
+# that this vehicle does not use: camera and gimbal support, OSD, autotuners and the DDS client (no ROS 2).
+CONFIG_MODULES_TILTROTOR_CTRL=y
+CONFIG_DRIVERS_CAMERA_CAPTURE=n
+CONFIG_DRIVERS_CAMERA_TRIGGER=n
+CONFIG_DRIVERS_OSD_MSP_OSD=n
+CONFIG_MODULES_CAMERA_FEEDBACK=n
+CONFIG_MODULES_GIMBAL=n
+CONFIG_MODULES_FW_AUTOTUNE_ATTITUDE_CONTROL=n
+CONFIG_MODULES_MC_AUTOTUNE_ATTITUDE_CONTROL=n
+CONFIG_MODULES_UXRCE_DDS_CLIENT=n

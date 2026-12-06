@@ -1,0 +1,5 @@
+menuconfig MODULES_TILTROTOR_CTRL
+	bool "tiltrotor_ctrl"
+	default n
+	---help---
+		Enable support for tiltrotor_ctrl (transition controller of the tilt-rotor paper, direct actuators)

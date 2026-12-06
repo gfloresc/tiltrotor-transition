@@ -1,0 +1,2 @@
+# as 4070: restore IMU_INTEG_RATE 1000 after px4-rc.simulator and start tiltrotor_ctrl
+. ${R}etc/init.d-posix/airframes/4070_gz_tiltrotor_t1.post

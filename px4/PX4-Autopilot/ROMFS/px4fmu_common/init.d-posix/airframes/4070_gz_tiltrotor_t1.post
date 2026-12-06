@@ -1,0 +1,6 @@
+# px4-rc.simulator (sourced after the airframe) sets IMU_INTEG_RATE 250: restore 1 kHz so that
+# vehicle_imu, the EKF2 output predictor and vehicle_attitude (tiltrotor_ctrl trigger) run at the IMU rate
+param set-default IMU_INTEG_RATE 1000
+
+# transition controller of the paper (idle until armed in Offboard)
+tiltrotor_ctrl start

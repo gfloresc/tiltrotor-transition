@@ -298,6 +298,23 @@ index 4cf43413f6..75eaed2c29 100644
  
  	6011_gazebo-classic_typhoon_h480
  	6011_gazebo-classic_typhoon_h480.post
+diff --git a/boards/px4/fmu-v6x/tiltrotor.px4board b/boards/px4/fmu-v6x/tiltrotor.px4board
+new file mode 100644
+index 0000000000..e002299f5b
+--- /dev/null
++++ b/boards/px4/fmu-v6x/tiltrotor.px4board
+@@ -0,0 +1,11 @@
++# Pixhawk 6X target with the tilt-rotor transition controller (tiltrotor_ctrl). To fit the flash, it drops modules
++# that this vehicle does not use: camera and gimbal support, OSD, autotuners and the DDS client (no ROS 2).
++CONFIG_MODULES_TILTROTOR_CTRL=y
++CONFIG_DRIVERS_CAMERA_CAPTURE=n
++CONFIG_DRIVERS_CAMERA_TRIGGER=n
++CONFIG_DRIVERS_OSD_MSP_OSD=n
++CONFIG_MODULES_CAMERA_FEEDBACK=n
++CONFIG_MODULES_GIMBAL=n
++CONFIG_MODULES_FW_AUTOTUNE_ATTITUDE_CONTROL=n
++CONFIG_MODULES_MC_AUTOTUNE_ATTITUDE_CONTROL=n
++CONFIG_MODULES_UXRCE_DDS_CLIENT=n
 diff --git a/boards/px4/sitl/default.px4board b/boards/px4/sitl/default.px4board
 index ebe4f4ca5b..63d6d8f90d 100644
 --- a/boards/px4/sitl/default.px4board
@@ -2254,10 +2271,10 @@ index 0000000000..00cb768ede
 +		Enable support for tiltrotor_ctrl (transition controller of the tilt-rotor paper, direct actuators)
 diff --git a/src/modules/tiltrotor_ctrl/TiltCore.cpp b/src/modules/tiltrotor_ctrl/TiltCore.cpp
 new file mode 100644
-index 0000000000..b954d8e1f8
+index 0000000000..841e821a96
 --- /dev/null
 +++ b/src/modules/tiltrotor_ctrl/TiltCore.cpp
-@@ -0,0 +1,586 @@
+@@ -0,0 +1,585 @@
 +/****************************************************************************
 + *
 + *   Copyright (c) 2026 PX4 Development Team. All rights reserved.
@@ -2300,7 +2317,6 @@ index 0000000000..b954d8e1f8
 +
 +#include "TiltCore.hpp"
 +
-+#include <algorithm>
 +
 +// exact comparisons are intended (theta_d == clip(theta_d), as in the reference)
 +#pragma GCC diagnostic ignored "-Wfloat-equal"
@@ -2367,7 +2383,7 @@ index 0000000000..b954d8e1f8
 +inline double dphi(double s, double k, double kp) { return k + 3 * kp * std::pow(s, 2); }
 +inline double sgn(double s) { return s > 0.0 ? 1.0 : (s < 0.0 ? -1.0 : 0.0); }   // numpy.sign
 +inline double ceil12(double s) { return std::sqrt(std::fabs(s)) * sgn(s); }
-+inline double clip(double v, double lo, double hi) { return std::min(std::max(v, lo), hi); }
++inline double clip(double v, double lo, double hi) { return tiltrotor::min(tiltrotor::max(v, lo), hi); }
 +
 +// smaller eigenvalue of the symmetric 2x2 [[a, b], [b, c]] as LAPACK dlae2 (numpy.linalg.eigvalsh path)
 +double eigMin2(double a, double b, double c)
@@ -2404,7 +2420,7 @@ index 0000000000..b954d8e1f8
 +		rt2 = -0.5 * rt;
 +	}
 +
-+	return std::min(rt1, rt2);
++	return tiltrotor::min(rt1, rt2);
 +}
 +
 +} // namespace
@@ -2627,7 +2643,7 @@ index 0000000000..b954d8e1f8
 +	_o.hprime = hprime;
 +	_o.th_d = clip(th_d, -_P.th_max, _P.th_max);
 +	_o.th_d_sat = !(th_d == _o.th_d);
-+	_o.T = std::min(std::max(T, 0.0), _P.Tmax);
++	_o.T = tiltrotor::min(tiltrotor::max(T, 0.0), _P.Tmax);
 +}
 +
 +void TiltCore::finish(const Meas &y, double ax, double az, double Tz, bool record)
@@ -2686,7 +2702,7 @@ index 0000000000..b954d8e1f8
 +			cand.t_in = y.t;
 +			cand.t_out = 0.0;
 +
-+			const int N = std::min(_P.nmem, kMemMax);
++			const int N = tiltrotor::min(_P.nmem, kMemMax);
 +
 +			if (_nmem < N) {
 +				bool add = (_nmem == 0);
@@ -2712,7 +2728,7 @@ index 0000000000..b954d8e1f8
 +				// replace the stored sample whose removal (with the candidate appended) maximizes lambda_min
 +				double best = lamMin(_mem, _nmem);
 +				int bj = -1;
-+				Mem trial[kMemMax];
++				Mem *trial = _trial;   // scratch buffer, a member: 2 KB on the stack exceed the flight controller limit
 +
 +				for (int j = 0; j < N; j++) {
 +					// a sample still entering is not replaced, so that the weights of each slot sum to at most 1
@@ -2827,29 +2843,29 @@ index 0000000000..b954d8e1f8
 +{
 +	I_th += h * _o.dIth;
 +	I_ga += h * _o.dIga;
-+	p[0] = std::min(std::max(p[0] + h * _o.dp[0], _P.pi_lo[0]), _P.pi_hi[0]);
-+	p[1] = std::min(std::max(p[1] + h * _o.dp[1], _P.pi_lo[1]), _P.pi_hi[1]);
++	p[0] = tiltrotor::min(tiltrotor::max(p[0] + h * _o.dp[0], _P.pi_lo[0]), _P.pi_hi[0]);
++	p[1] = tiltrotor::min(tiltrotor::max(p[1] + h * _o.dp[1], _P.pi_lo[1]), _P.pi_hi[1]);
 +}
 +
 +TiltCore::Split TiltCore::split(double T, double tau, double qbar, double gamma) const
 +{
 +	Split s{};
-+	s.den = std::max(qbar + _P.qbar0 * std::pow(std::cos(gamma), 2), 1e-3);
++	s.den = tiltrotor::max(qbar + _P.qbar0 * std::pow(std::cos(gamma), 2), 1e-3);
 +	const double dT = _P.qbar0 * std::cos(gamma) * tau / (_P.l1 * s.den);     // T_f - T_r
 +	const double d = qbar > 1e-6 ? tau / (s.den * _P.S * _P.cbar * _P.Cmd) : 0.0;
-+	s.Tf = std::max(0.5 * T + 0.5 * dT, 0.0);
-+	s.Tr = std::max(0.5 * T - 0.5 * dT, 0.0);
-+	s.delta = std::min(std::max(d, -_P.delta_max), _P.delta_max);
++	s.Tf = tiltrotor::max(0.5 * T + 0.5 * dT, 0.0);
++	s.Tr = tiltrotor::max(0.5 * T - 0.5 * dT, 0.0);
++	s.delta = tiltrotor::min(tiltrotor::max(d, -_P.delta_max), _P.delta_max);
 +	return s;
 +}
 +
 +} // namespace tiltrotor
 diff --git a/src/modules/tiltrotor_ctrl/TiltCore.hpp b/src/modules/tiltrotor_ctrl/TiltCore.hpp
 new file mode 100644
-index 0000000000..f1d97b0f98
+index 0000000000..c7b06f81ac
 --- /dev/null
 +++ b/src/modules/tiltrotor_ctrl/TiltCore.hpp
-@@ -0,0 +1,238 @@
+@@ -0,0 +1,243 @@
 +/****************************************************************************
 + *
 + *   Copyright (c) 2026 PX4 Development Team. All rights reserved.
@@ -2917,6 +2933,10 @@ index 0000000000..f1d97b0f98
 +static constexpr double kPi = 3.14159265358979323846;
 +static constexpr int kMemMax = 32;
 +static constexpr int kOutMax = 64;   // samples leaving the memory (smooth weights), at most TAU_MEM / 10 ms
++
++// std::min / std::max with the same semantics; <algorithm> is not available in the NuttX (flight controller) build
++template<typename T> constexpr const T &min(const T &a, const T &b) { return (b < a) ? b : a; }
++template<typename T> constexpr const T &max(const T &a, const T &b) { return (a < b) ? b : a; }
 +
 +inline double deg2rad(double d) { return d * (kPi / 180.0); }   // numpy.deg2rad
 +
@@ -3085,15 +3105,16 @@ index 0000000000..f1d97b0f98
 +	int _nmem{0};
 +	Mem _out[kOutMax] {};
 +	int _nout{0};
++	Mem _trial[kMemMax] {};   // scratch of the memory replacement
 +};
 +
 +} // namespace tiltrotor
 diff --git a/src/modules/tiltrotor_ctrl/TiltrotorCtrl.cpp b/src/modules/tiltrotor_ctrl/TiltrotorCtrl.cpp
 new file mode 100644
-index 0000000000..0f32c5e2b7
+index 0000000000..43ab0a06d8
 --- /dev/null
 +++ b/src/modules/tiltrotor_ctrl/TiltrotorCtrl.cpp
-@@ -0,0 +1,730 @@
+@@ -0,0 +1,729 @@
 +/****************************************************************************
 + *
 + *   Copyright (c) 2026 PX4 Development Team. All rights reserved.
@@ -3133,7 +3154,6 @@ index 0000000000..0f32c5e2b7
 +
 +#include "TiltrotorCtrl.hpp"
 +
-+#include <algorithm>
 +#include <cmath>
 +
 +#include <mathlib/mathlib.h>
@@ -3297,7 +3317,7 @@ index 0000000000..0f32c5e2b7
 +		const double R = double(_param_circ_r.get());
 +		const double dir = (_param_circ_dir.get() < 0) ? -1.0 : 1.0;
 +		const double cn = pn - _circ_c[0], ce = pe - _circ_c[1];
-+		const double rho = std::max(std::hypot(cn, ce), 1e-3);
++		const double rho = tiltrotor::max(::hypot(cn, ce), 1e-3);
 +		rn = dir * cn / rho;
 +		re = dir * ce / rho;
 +		hn = re;
@@ -3449,7 +3469,7 @@ index 0000000000..0f32c5e2b7
 +					      - double(_param_yaw_d.get()) * (_rates[2] - r_ff));
 +	// roll shared between the rotors and the elevons with the blending of eq. (44)
 +	const double c = std::cos(gamma);
-+	const double vs = qbar / std::max(qbar + _P.qbar0 * c * c, 1e-3);
++	const double vs = qbar / tiltrotor::max(qbar + _P.qbar0 * c * c, 1e-3);
 +	const double kail = qbar * _P.S * double(_param_span.get()) * double(_param_clda.get());
 +	aileron = (qbar > 1.0 && kail > 0.0) ? math::constrain(vs * tau_roll / kail, -0.5, 0.5) : 0.0;
 +	tau_roll -= (qbar > 1.0 && kail > 0.0) ? aileron * kail : 0.0;
@@ -3610,9 +3630,9 @@ index 0000000000..0f32c5e2b7
 +		const double hf = 0.5 * sp.Tf, hr = 0.5 * sp.Tr;
 +		double k = 1.0;
 +
-+		if (std::fabs(d_f) > 1e-9) { k = std::min(k, std::max(0.0, std::min(hf, tmax - hf)) / std::fabs(d_f)); }
++		if (std::fabs(d_f) > 1e-9) { k = tiltrotor::min(k, tiltrotor::max(0.0, tiltrotor::min(hf, tmax - hf)) / std::fabs(d_f)); }
 +
-+		if (std::fabs(d_r) > 1e-9) { k = std::min(k, std::max(0.0, std::min(hr, tmax - hr)) / std::fabs(d_r)); }
++		if (std::fabs(d_r) > 1e-9) { k = tiltrotor::min(k, tiltrotor::max(0.0, tiltrotor::min(hr, tmax - hr)) / std::fabs(d_r)); }
 +
 +		d_f *= k;
 +		d_r *= k;

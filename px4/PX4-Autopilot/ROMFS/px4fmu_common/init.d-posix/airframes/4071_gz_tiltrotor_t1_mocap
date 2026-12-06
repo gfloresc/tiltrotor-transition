@@ -1,0 +1,40 @@
+#!/bin/sh
+#
+# @name VTOL Quad Tiltrotor of Table I (tiltrotor_t1) with mocap-like position (RAPTOR Lab)
+#
+# @type VTOL Tiltrotor
+#
+# Airframe 4070 with the state estimation of the S1/S2 targets (user, 2026-10-21): EKF2 fuses the Gazebo pose of
+# base_link (OdometryPublisher at 200 Hz, 3 mm white noise added by gz_bridge) as external vision, delay 0;
+# no GPS, no magnetometer, no barometer fusion. vehicle_local_position stays at the EKF2 rate (100 Hz).
+
+. ${R}etc/init.d-posix/airframes/4070_gz_tiltrotor_t1
+
+# ---- mocap-like state estimation (as airframe 4061 of ~/multirotor_blf)
+param set-default SIM_GZ_ODOM_PN 0.003
+# position, velocity and yaw, as a motion-capture system provides them; vision is the height reference. With position
+# and yaw only (EV_CTRL 11), EKF2 flew with its velocity 7.7 cm/s below the rate of its own position in cruise (0.55 %,
+# the residual tilt acting as a constant acceleration), which biased xi2 and dot theta_d (S1v19_mocap, 2026-10-22)
+param set-default EKF2_EV_CTRL 15
+param set-default EKF2_EVV_NOISE 0.05
+param set-default EKF2_HGT_REF 3
+# the odometry is time-stamped on arrival in lockstep: no delay; fusion horizon 20 ms (EKF2 raises EKF2_DELAY_MAX
+# to the largest EKF2_*_DELAY, used or not)
+param set-default EKF2_EV_DELAY 0
+param set-default EKF2_DELAY_MAX 20
+param set-default EKF2_ASP_DELAY 0
+param set-default EKF2_GPS_DELAY 0
+# observation noise (EKF2 minima: 1 cm, 0.05 rad; the source noise is 3 mm, 3 mrad)
+param set-default EKF2_EV_NOISE_MD 1
+param set-default EKF2_EVP_NOISE 0.01
+param set-default EKF2_EVA_NOISE 0.05
+# no GPS, no magnetometer (yaw from the vision pose, as with motion capture), barometer present but not fused
+param set-default SYS_HAS_GPS 0
+param set-default SIM_GZ_EN_GPS 0
+param set-default EKF2_GPS_CTRL 0
+param set-default SYS_HAS_MAG 0
+param set-default SENS_EN_MAGSIM 0
+param set-default EKF2_MAG_TYPE 5
+param set-default EKF2_BARO_CTRL 0
+# EKF2_IMU_CTRL 1 from 4070 (gyro bias only): with the accelerometer bias estimated, EKF2 traded tilt for bias already
+# on the ground before arming (0.07 -> 0.26 m/s^2) and flew with 1.5-2.6 deg of roll/pitch error (S1_mocap_1)
