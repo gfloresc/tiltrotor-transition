@@ -33,33 +33,33 @@ NARRATION = {
                        'The controller runs as a PX4 module at one kilohertz, with a simulated vehicle in Gazebo.')],
     '02_s1': [(0.2, 'Scenario one, the nominal transition.'),
               (2.9, 'The rotors tilt forward, and the wing takes over the lift.'),
-              (9.4, 'In cruise, the rotors point forward.'),
-              (14.3, 'On the way back, the rotors tilt past the vertical to brake.'),
-              (22.0, 'The position errors stay within five centimeters, '
+              (8.7, 'In cruise, the rotors point forward.'),
+              (13.6, 'On the way back, the rotors tilt past the vertical to brake.'),
+              (21.3, 'The position errors stay within five centimeters, '
                      'and the lift estimates converge to the true values.')],
     '03_s2': [(0.2, 'Scenario two adds the disturbances of the paper: forces, a pitching torque, '
                     'and an acceleration on the tilt servos.'),
-              (12.0, 'The errors grow to about fifteen centimeters, close to the reference simulation.')],
+              (11.3, 'The errors grow to about fifteen centimeters, close to the reference simulation.')],
     '04_circle': [(0.2, 'Next, the same profile on a circle at constant altitude: one full turn, with a radius of one '
                         'hundred meters.'),
-                  (9.4, 'In cruise the vehicle banks about eleven degrees in a coordinated turn, while the law sees '
+                  (8.7, 'In cruise the vehicle banks about eleven degrees in a coordinated turn, while the law sees '
                         'only the distance along the circle.'),
-                  (22.0, 'It returns to the starting point, with the altitude held within a few centimeters.')],
+                  (21.3, 'It returns to the starting point, with the altitude held within a few centimeters.')],
     '05_wind_card': [(0.3, 'Scenario three uses wind from the simulator: a steady head or tail wind of two and a '
                            'half meters per second, with gusts. A pitot tube measures the airspeed, and the law uses '
                            'it in its model of the wing.')],
     '06_s3_head': [(0.2, 'With a head wind, the wing produces more lift at the same ground speed.'),
                    (4.5, 'With the airspeed from the pitot, the lift estimates stay close to the true values.'),
-                   (14.3, 'After the offset of the initial hover, the altitude error stays below ten centimeters, '
+                   (13.6, 'After the offset of the initial hover, the altitude error stays below ten centimeters, '
                           'also in the gusts.')],
     '07_s3_tail': [(0.2, 'With a tail wind, the pitot reads the airspeed only once it exceeds two meters per second.'),
                    (6.0, 'Until then the law sees no wind, and with the gust this gives the largest altitude error, '
                          'about thirty centimeters.'),
-                   (17.0, 'Near hover, the tail wind is no longer passed to the model, which holds for forward flow '
+                   (16.3, 'Near hover, the tail wind is no longer passed to the model, which holds for forward flow '
                           'only.')],
     '08_circle_wind': [(0.2, 'Finally, the circle with wind. The wind is fixed in the world, so in one turn the '
                              'vehicle meets it head on, across, and from behind.'),
-                       (14.3, 'The errors along the circle and in altitude stay within about twenty centimeters. '
+                       (13.6, 'The errors along the circle and in altitude stay within about twenty centimeters. '
                               'The crosswind pushes the vehicle a few meters off the circle, because the lateral '
                               'stabilizer is only a minimal support function.')],
     '09_end': [(0.5, 'Thank you for watching.')],
