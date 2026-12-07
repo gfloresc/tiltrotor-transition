@@ -1,4 +1,4 @@
-# TiltCore vs pack v19 references (2026-10-26, PX4 04795394e5)
+# TiltCore vs pack v19 references (2026-12-06, PX4 10d33b0553)
 
 ## replay (algorithm, step by step)
 replayed 90000 rows (continuous)

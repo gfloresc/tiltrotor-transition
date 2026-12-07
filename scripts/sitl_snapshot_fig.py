@@ -59,7 +59,7 @@ def main():
     r = pd.read_csv(os.path.join(LOGS, f'{a.run}.csv'))
     r = r[(r.t >= 0) & (r.t <= 90)]
     times = a.times or snapshot_times(r)
-    names = ('hover', 'forward transition', 'cruise', 'back transition')
+    names = ('Hover', 'Forward transition', 'Cruise', 'Back transition')
 
     # stills: crop around the vehicle (4:3)
     cx, cy, cw = a.crop
@@ -99,21 +99,21 @@ def main():
     ax2 = fig.add_axes([(FW - Rm - wp) / FW, bot / FH, wp / FW, hp / FH])
     for ax in (ax1, ax2):
         shade(ax); phase_names(ax)
-        ax.set_xlim(0, 90); ax.set_xlabel('time [s]')
+        ax.set_xlim(0, 90); ax.set_xlabel('Time [s]')
         for tk in times:
             ax.axvline(tk, color='0.35', lw=0.6, ls='-')
     ax1.plot(t, r.vx, color=B, ls='-', lw=1.0, label=r'$\dot x$')
     ax1.plot(t, r.vx_d, color=K, ls='--', lw=0.9, label=r'$\dot x_d$')
-    ax1.set_ylabel('speed [m/s]'); ax1.set_ylim(-1, 17)
+    ax1.set_ylabel('Speed [m/s]'); ax1.set_ylim(-1, 17)
     ax1.legend(loc='center right')
     for k, tk in enumerate(times):
         ax1.text(tk + 0.8, 16.3, f'({chr(97 + k)})', fontsize=7, va='top', ha='left')
     ax2.plot(t, np.rad2deg(r.gamma), color=B, ls='-', lw=1.0, label=r'$\gamma$')
     ax2.plot(t, np.rad2deg(r.gamma_d), color=K, ls='--', lw=0.9, label=r'$\gamma_d$')
-    ax2.set_ylabel(r'tilt $\gamma$ [deg]'); ax2.set_ylim(-20, 135)
+    ax2.set_ylabel(r'Tilt $\gamma$ [deg]'); ax2.set_ylim(-20, 135)
     ax3 = ax2.twinx()
     ax3.plot(t, np.rad2deg(r.theta), color=R, ls='--', lw=1.0, label=r'$\theta$')
-    ax3.set_ylabel(r'pitch $\theta$ [deg]', color=R)
+    ax3.set_ylabel(r'Pitch $\theta$ [deg]', color=R)
     ax3.tick_params(axis='y', colors=R, direction='in')
     ax3.set_ylim(-20, 16); ax3.grid(False)
     h2, l2 = ax2.get_legend_handles_labels()
