@@ -3,9 +3,9 @@
 
     python3 scripts/campaign_figs.py F2 [--run 1] [--out results/sitl/figs/F2]
 
-<out>_wind.pdf      pitot wind estimate against the applied along-track wind, S3 head and tail (straight line, run --run)
-<out>_cl_hat.pdf    lift estimates of every run, S1, S2, S3 head, S3 tail, line and circle
-<out>_circle.pdf    circle: e_x, e_z and radial deviation of run --run, S1, S2, S3 head, S3 tail
+<out>_wind.pdf      pitot wind estimate against the applied along-track wind, head and tail wind (straight line, run --run)
+<out>_cl_hat.pdf    lift estimates of every run, no disturbances, disturbances, head and tail wind, line and circle
+<out>_circle.pdf    circle: e_x, e_z and radial deviation of run --run, no disturbances, disturbances, head and tail wind
 
 The straight path heads north (vehicle spawned heading north, psi0 ~ 0), so the along-track wind is wind_ned[0] of
 tiltrotor_aero (positive = tail wind, the sign of the estimate). Positions are ground truth.
@@ -24,9 +24,9 @@ import matplotlib.pyplot as plt  # noqa: E402
 from sitl_figs import B, GRY, K, R, shade, tag  # noqa: E402  (also sets the rcParams)
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SC = (('s1', 'S1', dict(color=B, ls='-', lw=1.0)), ('s2', 'S2', dict(color=R, ls='--', lw=1.0)),
-      ('s3_head', 'S3 head wind', dict(color=K, ls='-.', lw=1.0)),
-      ('s3_tail', 'S3 tail wind', dict(color='g', ls=':', lw=1.3)))
+SC = (('s1', 'No disturbances', dict(color=B, ls='-', lw=1.0)), ('s2', 'Disturbances', dict(color=R, ls='--', lw=1.0)),
+      ('s3_head', 'Head wind', dict(color=K, ls='-.', lw=1.0)),
+      ('s3_tail', 'Tail wind', dict(color='g', ls=':', lw=1.3)))
 PI = (0.25, 4.8)
 
 

@@ -1,16 +1,21 @@
 # Robust thrust-vectoring control of tilt-rotor VTOL vehicles
 
-Code, results, and paper sources of *Robust Thrust-Vectoring Control of Tilt-Rotor VTOL Vehicles Across Hover,
-Transition, and Cruise* (G. Flores and M. T. Khasawneh, RAPTOR Lab, Texas A&M International University).
+Code, results, and paper sources of *"Robust Thrust-Vectoring Control of Tilt-Rotor VTOL Vehicles Across Hover,
+Transition, and Cruise"*, by Gerardo Flores and Mahmoud T. Khasawneh (RAPTOR Lab, Texas A&M International University),
+submitted to the IEEE Transactions on Aerospace and Electronic Systems.
 
-The controller covers hover, transition, and cruise of a quad tilt-rotor without switching: the translational loop
-computes the specific force, a thrust-vector allocation realizes it with the tilt on a conversion schedule, a composite
-adaptive law estimates the lift coefficients, and generalized super-twisting loops close the pitch and the tilt. It runs
-as a PX4 module at 1 kHz and is validated in software-in-the-loop with Gazebo Harmonic.
+A single control law takes a quad tilt-rotor from hover to cruise and back without switching between flight modes. The
+translational loop computes the specific force, a thrust-vector allocation realizes it with the tilt on a conversion
+schedule, a composite adaptive law estimates the lift coefficients, and generalized super-twisting loops close the
+pitch and the tilt. The law runs as a PX4 module at 1 kHz, validated in software-in-the-loop with Gazebo Harmonic, and
+the same module builds for flight-control hardware, so it can be taken to a real vehicle (see
+[Flight hardware](#flight-hardware)).
 
 **Paper:** [PDF](paper/tiltrotor_transition_2026/tiltrotor_transition.pdf) ·
 [supplementary material](paper/tiltrotor_transition_2026/supplementary.pdf) ·
 **Video:** [youtu.be/6B3X8AGXM6Y](https://youtu.be/6B3X8AGXM6Y)
+
+![Software-in-the-loop flight in PX4 and Gazebo: hover, forward transition, cruise, and back transition](docs/media/sitl_snapshots.png)
 
 ## Video
 
@@ -32,6 +37,11 @@ straight path and on a circle of 100 m radius, with head and tail wind and gusts
 | `scripts/` | SITL launch, flights (pymavlink), identification, metrics, figures, videos |
 | `results/` | metrics, tables, and figures of the SITL campaigns |
 | `docs/sitl_report.md` | software-in-the-loop report |
+
+## Requirements
+
+Ubuntu 22.04 (x86_64), Python 3.10 with `numpy`, `matplotlib`, `pandas`, `pymavlink`, and `pyulog`, Gazebo Harmonic,
+and the PX4 toolchain (`Tools/setup/ubuntu.sh` of PX4-Autopilot).
 
 ## Build
 
@@ -74,6 +84,11 @@ software-in-the-loop only; it has not been flown on a real vehicle. A flight tes
 Paper frame in the core: x forward, z up, pitch nose up positive, tilt from the body vertical toward the nose. PX4 is
 NED/FRD and the conversion is done only in the module wrapper. SI units, radians in code.
 
+## License
+
+BSD 3-Clause (`LICENSE`). The files under `px4/` modify PX4 and its Gazebo models, which remain under their own
+licenses.
+
 ## Citation
 
 If you use this code, please cite the paper:
@@ -82,7 +97,7 @@ If you use this code, please cite the paper:
 @unpublished{Flores2026tiltrotor,
   author = {Gerardo Flores and Mahmoud T. Khasawneh},
   title  = {Robust Thrust-Vectoring Control of Tilt-Rotor {VTOL} Vehicles Across Hover, Transition, and Cruise},
-  note   = {Manuscript, RAPTOR Lab, Texas A\&M International University},
+  note   = {Submitted to IEEE Transactions on Aerospace and Electronic Systems},
   year   = {2026},
   url    = {https://github.com/gfloresc/tiltrotor-transition}
 }

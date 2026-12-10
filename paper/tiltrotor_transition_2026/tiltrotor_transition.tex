@@ -96,7 +96,7 @@ This work was supported in part by a Texas A\&M International University Preside
 \maketitle
 
 \begin{abstract}
-This paper presents a single control law for the longitudinal dynamics of a tilt-rotor VTOL aircraft that takes it from hover to cruise and back without switching between flight modes. The translational loop determines the required specific force, which is realized through thrust-vector allocation. The rotor tilt follows a conversion schedule derived from the reference, from vertical in hover to exactly horizontal in cruise, while the thrust magnitude and pitch angle satisfy the force balance. To account for uncertainty in the lift coefficients, the least known parameters of the airframe, a composite adaptive law estimates them using the tracking error, the lift measured by the inertial unit, and recorded data. We establish convergence of the tracking error and exponential convergence of the lift coefficients under a rank condition provided by the conversion itself, and derive explicit residual sets under bounded disturbances. The pitch and tilt loops use generalized super-twisting controllers whose sliding variables converge in finite time. Numerical simulations and software-in-the-loop flights with wind using the PX4 autopilot support the theoretical results.
+This paper presents a single control law for the longitudinal dynamics of a tilt-rotor VTOL aircraft that takes it from hover to cruise and back without switching between flight modes. The translational loop determines the required specific force, which is realized through thrust-vector allocation. The rotor tilt follows a conversion schedule derived from the reference, from vertical in hover to exactly horizontal in cruise, while the thrust magnitude and pitch angle satisfy the force balance. To account for aerodynamic uncertainty, a composite adaptive law estimates the lift coefficients, the least known parameters of the airframe, using the tracking error, the lift measured by the inertial unit, and recorded data. Along trajectories on which the allocation remains regular and within its limits, we establish convergence of the tracking error and exponential convergence of the lift coefficients under a rank condition provided by the conversion itself, and derive explicit residual sets under bounded disturbances. The pitch and tilt loops use generalized super-twisting controllers whose sliding variables converge in finite time. Numerical simulations and software-in-the-loop flights with wind using the PX4 autopilot support the theoretical results, and the PX4 module is released on GitHub as open-source code for implementation on real vehicles.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -105,23 +105,25 @@ Composite adaptive control, super-twisting control, tilt-rotor aircraft, transit
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \section{INTRODUCTION}
-Hybrid VTOL aircraft combine the vertical take-off, landing, and hovering capabilities of a rotorcraft with the range and efficiency of a fixed-wing airplane. Among the available configurations, the tilt-rotor is particularly attractive because it uses the same rotors in both flight regimes and can control the direction of their thrust. The challenge lies in the transition between hover and cruise, during which the roles of rotor thrust, aerodynamic lift, and vehicle attitude change. Consequently, neither the classical quadrotor nor the airplane model accurately describes the dynamics throughout the maneuver. This work addresses the control of tilt-rotor VTOL aircraft through this transition.
+Hybrid VTOL aircraft combine the vertical take-off, landing, and hovering capabilities of a rotorcraft with the range and efficiency of a fixed-wing airplane. Among the available configurations, the tilt-rotor is particularly attractive because it uses the same rotors in both flight regimes and can control the direction of their thrust. The challenge lies in the transition between hover and cruise, during which the roles of rotor thrust, aerodynamic lift, and vehicle attitude change. Consequently, neither the classical quadrotor nor the airplane model accurately describes the dynamics throughout the maneuver.
 
 \subsection{Related work}
-An overview of hybrid VTOL configurations and their control can be found in \cite{Saeed:Aero18,Liu:Survey,Ducard:AST2021}. Tail-sitters perform the transition by pitching the entire airframe \cite{Escareno:ECC07,verling_full_2016,oosedo_optimal_2017,Lyu:ICRA2017}, whereas tilt-wing and tilt-rotor vehicles change the orientation of the rotors, and possibly the wing, while keeping the fuselage close to level \cite{Cetinsoy:2012,muraoka_transition_nodate,Kenzo:book:QTW,Apkarian:ICUAS18,flores_cuav_jirs,Liang:Drones2024}. The transition is commonly controlled by scheduling linear controllers over trim points \cite{mix,DaudFilho:AeroJ2024} or by planning the maneuver offline through optimal control \cite{NaldiM11,Zhao:Drones2023,Burton:JDSMC2026}. Model predictive control in cascade with an attitude loop has also been used \cite{Bauersfeld:TAES2021,Allenspach:CEP2021,Chen:SciTech2024}, including for wingless tilting multirotors \cite{Shayan:JINT2025}. To avoid switching, other approaches rely on real-time linearization and allocation \cite{Belak:ACC2023} or incremental nonlinear dynamic inversion \cite{Schlatter:ICCAD2024,Mancinelli:TRO2025}. Active disturbance rejection \cite{Liang:Drones2024}, learning-based methods \cite{Ducard:Drones2024,Flores:ICUAS2020}, and adaptive sliding-mode fault-tolerant control \cite{Wang:ISA2026} have also been explored. However, few works address the transition using nonlinear control laws with Lyapunov guarantees \cite{Flores:IFAC14,Flores:ISA2022}. From a control perspective, this problem is closely related to that of thrust-propelled underactuated vehicles \cite{Hua:TAC2009,Hua:CSM2013} and the V/STOL problem studied in \cite{Hauser:Automatica1992}.
+An overview of hybrid VTOL configurations and their control can be found in \cite{Saeed:Aero18,Liu:Survey,Ducard:AST2021}. Tail-sitters perform the transition by pitching the entire airframe \cite{Escareno:ECC07,verling_full_2016,oosedo_optimal_2017,Lyu:ICRA2017}, whereas tilt-wing and tilt-rotor vehicles change the orientation of the rotors, and possibly the wing, while keeping the fuselage close to level \cite{Cetinsoy:2012,muraoka_transition_nodate,Kenzo:book:QTW,Apkarian:ICUAS18,flores_cuav_jirs,Liang:Drones2024}.
 
-Most of these approaches share two limitations. First, since controllers are designed for individual flight regimes, the transition is treated as a switching or scheduling problem and the closed-loop behavior during the maneuver is left outside the analysis. Second, disturbances are typically attenuated through high gains without explicit bounds on the residual error or the time needed to reach it.
+The transition is commonly controlled by scheduling linear controllers over trim points \cite{mix,DaudFilho:AeroJ2024} or by planning the maneuver offline through optimal control \cite{NaldiM11,Zhao:Drones2023,Burton:JDSMC2026}. Model predictive control in cascade with an attitude loop has also been used \cite{Bauersfeld:TAES2021,Allenspach:CEP2021,Chen:SciTech2024}, including for wingless tilting multirotors \cite{Shayan:JINT2025}. To avoid switching, other approaches rely on real-time linearization and allocation \cite{Belak:ACC2023} or incremental nonlinear dynamic inversion \cite{Schlatter:ICCAD2024,Mancinelli:TRO2025}. Active disturbance rejection \cite{Liang:Drones2024}, learning-based methods \cite{Ducard:Drones2024,Flores:ICUAS2020}, and adaptive sliding-mode fault-tolerant control \cite{Wang:ISA2026} have also been explored. However, few works address the transition using nonlinear control laws with Lyapunov guarantees \cite{Flores:IFAC14,Flores:ISA2022}. From a control perspective, this problem is closely related to that of thrust-propelled underactuated vehicles \cite{Hua:TAC2009,Hua:CSM2013} and the V/STOL problem studied in \cite{Hauser:Automatica1992}.
+
+Most of these approaches share two limitations. First, since controllers are designed for individual flight regimes, the transition is treated as a switching or scheduling problem and the closed-loop behavior during the maneuver is left outside the analysis. Second, disturbances are typically attenuated through high gains without explicit bounds on the residual error or on the time to reach it.
 
 \subsection{Contribution}
-We approach the problem from a thrust-vectoring perspective, where the translational loop computes the specific force to be realized through the thrust magnitude, tilt angle, and pitch angle. The extra degree of freedom allows us to prescribe the tilt through a schedule derived from the reference, zero in hover and exactly $\pi/2$ in cruise. The thrust and pitch are then determined to satisfy the force balance. The main contributions are:
+We approach the transition as a thrust-vectoring problem. Since the specific force required by the translational loop can be realized through three variables, the thrust magnitude, tilt angle, and pitch angle, we prescribe the tilt through a schedule derived from the reference, zero in hover and exactly $\pi/2$ in cruise, and determine the thrust and pitch from the force balance. The main contributions are:
 \begin{enumerate}[(i)]
 \item A unified controller for hover, transition, and cruise without switching. The allocation reduces to a scalar equation in the pitch angle with no singularity in hover. Its regularity margin quantifies the control authority throughout the conversion and determines how to fly the back transition.
 \item A composite adaptive law that estimates the lift coefficients from the tracking error, the lift measured by the inertial unit, and recorded data. The coefficients converge exponentially without disturbances and to a residual set otherwise, under a rank condition verified online and provided by the conversion itself rather than by persistent excitation.
-\item A stability result for the complete closed loop that establishes tracking error convergence for any admissible lift, explicit gain-dependent residual sets under bounded force disturbances, and finite-time convergence of the inner sliding variables with explicit gain conditions and reaching-time bounds. We derive a condition under which these properties are preserved when interconnecting the two levels, along with admissibility conditions on the schedule, cruise speed, wing incidence, and actuator limits.
+\item A stability result for the complete closed loop along trajectories on which the allocation remains regular and within its limits. It establishes tracking error convergence for any lift coefficients within known bounds, explicit gain-dependent residual sets under bounded force disturbances, and finite-time convergence of the inner sliding variables with explicit gain conditions and reaching-time bounds. We derive a condition under which these properties are preserved when the two levels are interconnected, satisfied by the simulated flights, and feasibility conditions on the schedule, cruise speed, and wing incidence.
 \item Validation through simulations and software-in-the-loop flights with PX4 and Gazebo. We release an open-source PX4 module that also builds for flight-control hardware, together with the simulators and scripts needed to reproduce the results.
 \end{enumerate}
 
-\emph{Notation.} For $s\in\R$ and $p>0$, $\cl{s}{p}:=|s|^{p}\sgn(s)$. $\|\cdot\|$ is the Euclidean norm and the induced matrix norm, $\atant(y,x)$ is the four-quadrant arctangent, $\lambda_{\min}(A)$ and $\lambda_{\max}(A)$ are the smallest and largest eigenvalues of a symmetric matrix $A$, and $\nb(\phi)=(\sin\phi,\cos\phi)$, $\nb_\perp(\phi)=(\cos\phi,-\sin\phi)$ are the unit vector at angle $\phi$ from the vertical and its clockwise normal.
+\emph{Notation.} For $s\in\R$ and $p>0$, $\cl{s}{p}:=|s|^{p}\sgn(s)$. $\|\cdot\|$ is the Euclidean norm and the induced matrix norm, $\atant(y,x)$ is the four-quadrant arctangent, $\lambda_{\min}(A)$ and $\lambda_{\max}(A)$ are the smallest and largest eigenvalues of a symmetric matrix $A$, and $\nb(s)=(\sin s,\cos s)$, $\nb_\perp(s)=(\cos s,-\sin s)$ are the unit vector at angle $s$ from the vertical and its clockwise normal.
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \section{MODEL AND PROBLEM STATEMENT}\label{sec:system}
@@ -155,9 +157,9 @@ with $\fb=(f_x,f_z)=0$ when $V_a=0$. From the Newton--Euler equations, the longi
 \end{subequations}
 where $g$ is gravitational acceleration, $\Delta_x,\Delta_z,\Delta_\theta,\Delta_\gamma$ are the disturbances described below, $J$ the pitch inertia, $u_\gamma$ the commanded tilt angular acceleration, and $\tau$ the actuator-generated pitching torque, given by
 \begin{equation}\label{eq:tau}
-\tau=l_1\left(T_f-T_r\right)\cos\gamma+\bar q S\bar c\,C_{m_\delta}\delta ,
+\tau=l_1\left(T_f-T_r\right)\cos\gamma+\bar q S\bar c\,C_{m_\delta}\delta_e ,
 \end{equation}
-where $T_f$ and $T_r$ are the thrusts of the front and rear rotor pairs ($T=T_f+T_r$), $l_1$ is the distance from the rotors to the center of mass, and $\delta$ is the elevator deflection with effectiveness $C_{m_\delta}>0$. Both a positive elevator deflection and a larger front thrust produce a nose-up moment. The terms $\Delta_x,\Delta_z,\Delta_\theta,\Delta_\gamma$ account for external disturbances and modeling errors (drag and moment coefficients, inertia, actuator dynamics). We express the aerodynamic forces in terms of the inertial velocity, including wind in $\Delta_x,\Delta_z$ when its speed is small relative to the cruise speed. We treat the lift separately because its coefficients are the least known, since the wing is exposed to the rotor slipstream. Since $C_L$ is affine in $\alpha$, the lift contribution to \eqref{eq:fxfz} is linear in the vector $\pib=(C_{L_0},C_{L_\alpha})^{\top}$,
+where $T_f$ and $T_r$ are the thrusts of the front and rear rotor pairs ($T=T_f+T_r$), $l_1$ is the distance from the rotors to the center of mass, and $\delta_e$ is the elevator deflection with effectiveness $C_{m_\delta}>0$. Both a positive elevator deflection and a larger front thrust produce a nose-up moment. The terms $\Delta_x,\Delta_z,\Delta_\theta,\Delta_\gamma$ account for external disturbances and unmodeled forces, such as the error of the drag coefficients. We express the aerodynamic forces in terms of the inertial velocity, including wind in $\Delta_x,\Delta_z$ when its speed is small relative to the cruise speed. We treat the lift separately because the exposure of the wing to the rotor slipstream makes its coefficients the least known. Since $C_L$ is affine in $\alpha$, the lift contribution to \eqref{eq:fxfz} is linear in the vector $\pib=(C_{L_0},C_{L_\alpha})^{\top}$,
 \begin{equation}\label{eq:regressor}
 \begin{gathered}
 \fb(\vv,\theta)=\Yb(\vv,\theta)\,\pib+\fb_D(\vv,\theta),\\
@@ -165,7 +167,7 @@ where $T_f$ and $T_r$ are the thrusts of the front and rear rotor pairs ($T=T_f+
 \fb_D=-a\bar qS\,C_D(\alpha)\begin{pmatrix}\cos\vartheta\\ \sin\vartheta\end{pmatrix},
 \end{gathered}
 \end{equation}
-where the unknown $\pib$ belongs to a known box $\Pi=[\underline c_0,\bar c_0]\times[\underline c_\alpha,\bar c_\alpha]$ with $\underline c_\alpha>0$ and diameter $d_\Pi$. We denote the nominal values used for reference design by $\pib_{\rm n}\in\Pi$.
+where $\pib$ is unknown. It is the parametric uncertainty of the model and is estimated online in Section~\ref{ssec:adapt}. Only a box $\Pi=[\underline c_0,\bar c_0]\times[\underline c_\alpha,\bar c_\alpha]$ containing $\pib$ is known, with $\underline c_\alpha>0$ and diameter $d_\Pi$. The references are designed with nominal values $\pib_{\rm n}\in\Pi$.
 
 \begin{figure*}[t]
 \centering
@@ -181,7 +183,7 @@ where the unknown $\pib$ belongs to a known box $\Pi=[\underline c_0,\bar c_0]\t
     \fill[white] (0.366,0.458) rectangle (0.422,0.528); \node at (0.394,0.493) {$T_r$};
     \fill[white] (0.616,0.370) rectangle (0.690,0.452); \node at (0.650,0.413) {$-\mathbf{v}$};
     \fill[white] (0.434,0.196) rectangle (0.482,0.270); \node at (0.452,0.233) {$M_a$};
-    \fill[white] (0.034,0.038) rectangle (0.092,0.124); \node at (0.060,0.082) {$\delta$};
+    \fill[white] (0.030,0.038) rectangle (0.100,0.124); \node at (0.064,0.082) {$\delta_e$};
     \draw[-{Latex[length=2mm]},thick] (0.505,0.330) -- (0.505,0.190) node[right,yshift=1.2mm,xshift=-0.5mm] {$mg$};
   \end{scope}
 \end{tikzpicture}\\[-0.5mm]
@@ -191,32 +193,31 @@ where the unknown $\pib$ belongs to a known box $\Pi=[\underline c_0,\bar c_0]\t
 \label{fig:platform}
 \end{figure*}
 
-The model covers hover, transition, and cruise. In all three regimes, the translational dynamics \eqref{eq:model_x}--\eqref{eq:model_z} are driven by the specific force $aT\nb(\phi)+\fb(\vv,\theta)$, and once $\gamma$ is prescribed, the pair $(T,\theta)$ remains available to produce it. Thus, the tilt angle changes between regimes, but the structure of the control problem does not.
+The controls enter the position dynamics \eqref{eq:model_x}--\eqref{eq:model_z} only through the specific force $aT\nb(\phi)+\fb(\vv,\theta)$. The thrust magnitude $T$ scales its first term, and the pitch angle $\theta$ rotates the thrust and sets the lift. Hence, once the schedule prescribes $\gamma$, the pair $(T,\theta)$ produces this force in hover, transition, and cruise alike, and a single controller covers the whole flight without switching.
 
 \subsection{Conversion schedule and reference trajectories}\label{ssec:schedule}
 Let $x_d(t)$ and $z_d(t)$ denote the reference trajectories and $\gamma_d(t)$ the conversion schedule. They cannot be chosen independently because they must satisfy the force balance and actuator limits. The tilt angle is mechanically limited to
 \begin{equation}\label{eq:tilt_range}
 \gamma\in\left[-\epsilon,\ \tfrac{\pi}{2}+\epsilon\right],
 \end{equation}
-where $\epsilon>0$ allows some travel beyond the vertical and horizontal positions. The thrust is limited to $T\le T_{\max}$, the elevator deflection to $|\delta|\le\delta_{\max}$, and the pitch angle to $|\theta|\le\theta_{\max}$, within the validity of the aerodynamic model \eqref{eq:aero}. Given a nominal pitch profile $\theta_{\rm ref}(t)$ (zero for a level fuselage), the thrust vector required to follow the reference is $\rb^\star=(r_x^\star,r_z^\star)$ with
+where $\epsilon>0$ allows some travel beyond the vertical and horizontal positions. The thrust is limited to $T\le T_{\max}$, the elevator deflection to $|\delta_e|\le\delta_{\max}$, and the pitch angle to $|\theta|\le\theta_{\max}$, within the validity of the aerodynamic model \eqref{eq:aero}. The three inputs $T$, $\theta$, and $\gamma$ are assigned by speed. The tilt mechanism is the slowest, so $\gamma$ follows a feedforward schedule computed from the nominal model, while $(T,\theta)$ closes the feedback loop. Given a nominal pitch profile $\theta_{\rm ref}(t)$ (zero for a level fuselage), a vehicle that follows $(x_d,z_d)$ exactly with $\theta=\theta_{\rm ref}$ and no disturbances needs, by \eqref{eq:model_x}--\eqref{eq:model_z}, the thrust term $aT\nb(\phi)=\rb^\star=(r_x^\star,r_z^\star)$, with
 \begin{equation}\label{eq:rstar}
 \begin{aligned}
 r_x^\star&=\ddot x_d-f_x(\vv_d,\theta_{\rm ref}),\\
 r_z^\star&=\ddot z_d+g-f_z(\vv_d,\theta_{\rm ref}),\qquad \vv_d=(\dot x_d,\dot z_d),
 \end{aligned}
 \end{equation}
-evaluated using the nominal coefficients. The nominal thrust is then $T^\star=\|\rb^\star\|/a$ and, from \eqref{eq:phi}, the corresponding tilt is $\atant(r_x^\star,r_z^\star)+\theta_{\rm ref}$. We construct the schedule from
+evaluated using the nominal coefficients. Its magnitude gives the nominal thrust $T^\star=\|\rb^\star\|/a$ and, by \eqref{eq:phi}, its direction gives the feedforward tilt $\atant(r_x^\star,r_z^\star)+\theta_{\rm ref}$. We bias this tilt slightly toward braking and construct the schedule from
 \begin{equation}\label{eq:gammastar}
 \gamma^\star=\atant\big(r_x^\star-a\bar q_dS\,C_\rho,\ r_z^\star\big)+\theta_{\rm ref},
 \end{equation}
-where $\bar q_d$ is the dynamic pressure along the reference and $C_\rho\ge0$ is a reserve, in drag-coefficient units, that biases the tilt toward braking when the wing is loaded, leaving the pitch to close the force balance.
-The natural choice is $\gamma_d=\gamma^\star$. For level flight at constant speed, \eqref{eq:rstar} gives $r_x^\star=aD$ and $r_z^\star=g-aL$. Thus, $\gamma^\star=0$ in hover, where $\theta_{\rm ref}=0$ and the aerodynamic terms vanish. In cruise, $\gamma^\star$ is exactly $\pi/2$ when the lift equals the weight, for any $C_\rho<C_D$. With a level fuselage, this balance yields the trim relation
+where $\bar q_d$ is the dynamic pressure along the reference and the reserve $C_\rho\ge0$ acts as an additional drag coefficient. The pitch compensates this bias by lowering the nose, which unloads the wing. The bias vanishes in hover, where $\bar q_d=0$, and we take $\gamma_d=\gamma^\star$. For level flight at constant speed, \eqref{eq:rstar} gives $r_x^\star=aD$ and $r_z^\star=g-aL$. Thus, $\gamma^\star=0$ in hover, where $\theta_{\rm ref}=0$ and the aerodynamic terms vanish. In cruise, $\gamma^\star$ is exactly $\pi/2$ when the lift equals the weight, for any $C_\rho<C_D$. With a level fuselage, this balance yields the trim relation
 \begin{equation}\label{eq:trim}
 \tfrac12\rho V_c^{2}S\,C_L(i_w)=mg ,
 \end{equation}
 which determines the cruise speed $V_c$ for a given wing incidence $i_w$, or vice versa. Consequently, there is only one equilibrium speed with a level fuselage and exactly horizontal rotors. At other speeds, either the thrust retains a vertical component, $\gamma^\star<\pi/2$, or the fuselage pitches as in a conventional airplane. At $V_c$ the thrust balances only the drag, $T^\star=D$. We then define the forward transition through a smooth airspeed profile from $0$ to $V_c$ with $\theta_{\rm ref}=0$ and the schedule \eqref{eq:gammastar}.
 
-However, the back transition is not simply the reverse of the forward one. Decelerating faster than drag alone allows requires the thrust to point slightly backward. If the wing still carries most of the weight, the thrust is small, and pitching up to increase braking generates more lift. This further reduces the thrust until the pair $(T,\theta)$ loses control authority. Section~\ref{ssec:alloc} quantifies this loss, which we avoid in two ways. First, a nose-down pitch profile $\theta_{\rm ref}<0$ unloads the wing before raising the rotors, allowing the thrust to carry the weight. Second, the reserve $C_\rho$ in \eqref{eq:gammastar} tilts the rotors slightly beyond the braking angle so that horizontal gusts are compensated by pitching down rather than up.
+However, the back transition is not simply the reverse of the forward one. Decelerating faster than drag alone allows requires the thrust to point slightly backward. If the wing still carries most of the weight, pitching up to increase braking generates more lift and further reduces the already small thrust. Eventually, the pair $(T,\theta)$ loses control authority. We avoid this loss, quantified in Section~\ref{ssec:alloc}, in two ways. First, a nose-down pitch profile $\theta_{\rm ref}<0$ unloads the wing before raising the rotors, allowing the thrust to carry the weight. Second, the reserve $C_\rho$ in \eqref{eq:gammastar} tilts the rotors slightly beyond the braking angle so that horizontal gusts are compensated by pitching down rather than up.
 
 \subsection{Assumptions and control problem}\label{ssec:problem}
 We formulate the control problem under three assumptions on the lift uncertainty, disturbances, and reference.
@@ -224,8 +225,6 @@ We formulate the control problem under three assumptions on the lift uncertainty
 \begin{assumption}[Lift coefficients]\label{ass:lift}
 The lift coefficients $\pib$ are constant and unknown and belong to $\Pi_\varepsilon$, the box $\Pi$ shrunk on each side by a fraction $\varepsilon>0$ of its width.
 \end{assumption}
-
-The margin $\varepsilon$ leaves room for the boundary layer of the projection that keeps the estimate inside $\Pi$.
 
 \begin{assumption}[Disturbances]\label{ass:dist}
 The force disturbances are bounded,
@@ -241,7 +240,7 @@ Lipschitz disturbances are the natural class for exact rejection by second-order
 The references $x_d(t)$ and $z_d(t)$ are of class $C^{4}$, with bounded derivatives up to the fourth order and a Lipschitz fourth derivative. The schedule $\gamma_d(t)$ is of class $C^{2}$ and satisfies \eqref{eq:tilt_range}, with bounded derivatives and a Lipschitz second derivative.
 \end{assumption}
 
-The positions need not be bounded, thus allowing sustained cruise. We can now state the control problem.
+The positions need not be bounded, thus allowing sustained cruise.
 
 \begin{problem}[Unified transition control]\label{prob:main}
 Consider the vehicle \eqref{eq:model} under Assumptions~\ref{ass:lift}--\ref{ass:ref}. Using the measured state $(x,\dot x,z,\dot z,\theta,\dot\theta,\gamma,\dot\gamma)$ and the accelerations $(\ddot x,\ddot z)$ measured by the inertial unit, and without knowledge of $\pib$, design a single feedback law for $(T,\tau,u_\gamma)$ such that $(x,z)$ tracks $(x_d,z_d)$ and $\gamma$ tracks $\gamma_d$ throughout the conversion from hover to cruise and back, while the thrust, pitch and tilt angles, and actuators remain within their limits. Characterize the residual tracking error and the conditions for identifying the lift coefficients.
@@ -249,14 +248,7 @@ Consider the vehicle \eqref{eq:model} under Assumptions~\ref{ass:lift}--\ref{ass
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \section{CONTROL DESIGN}\label{sec:control}
-The controller has four parts, numbered and colored as in Fig.~\ref{fig:architecture}:
-\begin{enumerate}[1)]
-\item \emph{Position control.} It computes the specific force $\ub=(u_x,u_z)$ required by the tracking errors and, through the thrust-vector allocation, the thrust $T$ and the pitch reference $\theta_d$ that produce it.
-\item \emph{Lift estimation.} It gives the allocation its lift coefficients.
-\item \emph{Pitch and tilt control.} Two loops track $\theta_d$ and the schedule $\gamma_d$ and deliver the pitching torque $\tau$ and the tilt acceleration $u_\gamma$.
-\item \emph{Actuator commands.} $T$, $\tau$, and $u_\gamma$ are converted into rotor-pair thrusts, elevator deflection, and tilt command.
-\end{enumerate}
-Each part is presented with the property it contributes, and Section~\ref{ssec:main} combines them into the main result.
+Fig.~\ref{fig:architecture} shows the four parts of the controller. The position control (1) computes the specific force $\ub=(u_x,u_z)$ required by the tracking errors and allocates it through the thrust $T$ and the pitch reference $\theta_d$, using the lift coefficients provided by the estimator (2). The inner loops (3) track $\theta_d$ and the schedule $\gamma_d$ and deliver the pitching torque $\tau$ and the tilt acceleration $u_\gamma$, which are converted into rotor-pair thrusts, elevator deflection, and tilt command (4). Each part is presented with the property it contributes, and Section~\ref{ssec:main} combines them.
 
 \begin{figure}[!t]
 \centering
@@ -304,7 +296,7 @@ Each part is presented with the property it contributes, and Section~\ref{ssec:m
 \end{figure}
 
 \subsection{Position control}\label{ssec:transl_ctl}\label{ssec:alloc}
-The position control must make $(x,z)$ track $(x_d,z_d)$. Define the tracking errors $e_x=x-x_d$, $e_z=z-z_d$ and the backstepping variables
+Each position coordinate is a double integrator driven by the specific force, so we use backstepping \cite{Krstic:book}, steering the velocity error toward a stabilizing function of the position error. To make $(x,z)$ track $(x_d,z_d)$, define the tracking errors $e_x=x-x_d$, $e_z=z-z_d$ and the backstepping variables
 \begin{equation}\label{eq:xi}
 \begin{aligned}
 \xi_1&=e_x,\qquad \xi_2=\dot e_x+\varphi_1(\xi_1),\\
@@ -326,9 +318,9 @@ The linear terms give exponential convergence, and the cubic terms bound the con
 &\quad-g-\ddot z_d+\varphi_3'(\xi_3)\,\dot e_z ,
 \end{aligned}
 \end{equation}
-where $aT\sin(\gamma-\theta)+f_x$ and $aT\cos(\gamma-\theta)+f_z$ are the components of the specific force $aT\nb(\gamma-\theta)+\fb(\vv,\theta)$ acting on the vehicle. This force is the input of \eqref{eq:xi_ol}. The objective is to choose the value $\ub=(u_x,u_z)$ required of it, and the thrust and pitch angle that produce this value, so that $\xib$ converges to zero.
+whose input is the specific force $aT\nb(\gamma-\theta)+\fb(\vv,\theta)$. The objective is to choose its required value $\ub=(u_x,u_z)$, and the thrust and pitch angle that produce it, so that $\xib$ converges to zero.
 
-The force is produced with the aerodynamic model \eqref{eq:regressor} evaluated with an estimate $\hat\pib$ of the lift coefficients, given in Section~\ref{ssec:adapt}, $\hat\fb(\vv,\theta)=\Yb(\vv,\theta)\hat\pib+\fb_D(\vv,\theta)$. This model is not valid at low airspeed, where the rotor slipstream dominates the flow and the angle of attack is undefined. The controller therefore multiplies $\Yb$ and $\fb_D$ by a $C^{3}$ step $\chi(V_a)$ from $0$ for $V_a\le V_0$ to $1$ for $V_a\ge2V_0$, and both symbols denote the scaled quantities from here on. The remaining force $(1-\chi)\fb$ is included in $\Delta_x,\Delta_z$.
+Since the lift coefficients are unknown, the controller uses the aerodynamic model \eqref{eq:regressor} with an estimate $\hat\pib$, given in Section~\ref{ssec:adapt}, that is, $\hat\fb(\vv,\theta)=\Yb(\vv,\theta)\hat\pib+\fb_D(\vv,\theta)$. This model is not valid at low airspeed, where the rotor slipstream dominates the flow and the angle of attack is undefined. Therefore, the controller multiplies $\Yb$ and $\fb_D$ by a $C^{3}$ step $\chi(V_a)$, equal to $0$ for $V_a\le V_0$ and $1$ for $V_a\ge2V_0$, where $V_0>0$ is a low-airspeed threshold. Both symbols denote the scaled quantities from here on. The remaining force $(1-\chi)\fb$ is included in $\Delta_x,\Delta_z$ and in their bound $\bar\delta$. Only this bound is used for it, and the regularity required in Assumption~\ref{ass:dist} refers to the external disturbances.
 
 \begin{lemma}[Position control]\label{lem:pos}
 Consider the error dynamics \eqref{eq:xi_ol} under Assumption~\ref{ass:dist}, with the required force
@@ -342,7 +334,7 @@ and with the thrust $T$ and the pitch reference $\theta_d$ given by the thrust-v
 \begin{equation}\label{eq:balance}
 aT\,\nb(\gamma-\theta_d)+\hat\fb(\vv,\theta_d)=\ub ,
 \end{equation}
-where $\gamma$ is the measured tilt angle. Let $e_\theta=\theta-\theta_d$ be the pitch error, $\tilde\pib=\pib-\hat\pib$ the lift estimation error, $\Yb_d=\Yb(\vv,\theta_d)$, $\kmin=\min_i k_i$, and $\bar p=(aT+L_f)|e_\theta|$, with $L_f$ a Lipschitz constant of $\fb(\vv,\cdot)$ on $|\theta|\le\theta_{\max}$. Wherever \eqref{eq:balance} admits a solution, the following properties hold.
+where $\gamma$ is the measured tilt angle. Define the pitch error $e_\theta=\theta-\theta_d$, the lift estimation error $\tilde\pib=\pib-\hat\pib$, and $\Yb_d=\Yb(\vv,\theta_d)$. Let $\kmin=\min_i k_i$ and $\bar p=(aT+L_f)|e_\theta|$, where $L_f$ is a Lipschitz constant of $\fb(\vv,\cdot)$ on $|\theta|\le\theta_{\max}$. On any interval on which \eqref{eq:balance} admits a solution with $T\ge0$ and $|\theta|,|\theta_d|\le\theta_{\max}$, the following properties hold.
 \begin{enumerate}[(i)]
 \item If the disturbances, the lift estimation error, and the pitch error vanish, the origin $\xib=0$ is exponentially stable, with $\|\xib(t)\|\le\|\xib(0)\|e^{-\kmin t}$.
 \item In general, the position error is input-to-state stable with respect to these three terms,
@@ -372,68 +364,68 @@ satisfies $\|\pb\|\le\bar p$, since $\|\nb(\phi_d-e_\theta)-\nb(\phi_d)\|=2|\sin
 \dot\xi_4&=-\xi_3-\varphi_4(\xi_4)+\Delta_z+Y_{z}\tilde\pib+p_z ,
 \end{aligned}
 \end{equation}
-with $Y_x,Y_z$ the rows of $\Yb_d$. Let $V_t=\tfrac12\|\xib\|^{2}$ and $\kpmin=\min_i k_i'$. Along \eqref{eq:xi_cl}, the cross terms $\xi_1\xi_2$ and $\xi_3\xi_4$ cancel, giving $\dot V_t=-\sum_{i}(k_i\xi_i^{2}+k_i'\xi_i^{4})+\xi_2(\Delta_x+p_x)+\xi_4(\Delta_z+p_z)+\tilde\pib^{\top}\Yb_d^{\top}(\xi_2,\xi_4)^{\top}$. Using $\sum_i\xi_i^{4}\ge\tfrac14(\sum_i\xi_i^{2})^{2}=V_t^{2}$, we obtain
+with $Y_x,Y_z$ the rows of $\Yb_d$ and $p_x,p_z$ the components of $\pb$. Let $V_t=\tfrac12\|\xib\|^{2}$ and $\kpmin=\min_i k_i'$. Along \eqref{eq:xi_cl}, the cross terms $\xi_1\xi_2$ and $\xi_3\xi_4$ cancel, giving $\dot V_t=-\sum_{i}(k_i\xi_i^{2}+k_i'\xi_i^{4})+\xi_2(\Delta_x+p_x)+\xi_4(\Delta_z+p_z)+\tilde\pib^{\top}\Yb_d^{\top}(\xi_2,\xi_4)^{\top}$. Using $\sum_i\xi_i^{4}\ge\tfrac14(\sum_i\xi_i^{2})^{2}=V_t^{2}$, we obtain
 \begin{equation}\label{eq:Vt_only}
 \dot V_t\le-2\kmin V_t-\kpmin V_t^{2}+\sqrt{2V_t}\,\big(\bar\delta+\|\Yb_d\tilde\pib\|+\|\pb\|\big).
 \end{equation}
-Hence, $y=\|\xib\|$ satisfies $\dot y\le-\kmin y+\bar\delta+\|\Yb_d\tilde\pib\|+\bar p$ wherever $y>0$, and the comparison lemma gives \eqref{eq:iss_pos}, which reduces to (i) when the three terms vanish.
+Hence, the upper right derivative of $y=\|\xib\|$ satisfies $D^{+}y\le-\kmin y+\bar\delta+\|\Yb_d\tilde\pib\|+\bar p$, also at $y=0$, where $D^{+}y\le\|\dot\xib\|$, and the comparison lemma gives \eqref{eq:iss_pos}, which reduces to (i) when the three terms vanish.
 \end{proof}
 
-It remains to compute the thrust and the pitch reference from the force balance \eqref{eq:balance}. This balance has no closed-form solution, because the pitch angle both rotates the thrust and changes the lift. However, it reduces to a single scalar equation. Let $\rb(\theta)=\ub-\hat\fb(\vv,\theta)$ be the force left for the thrust to produce. Since the thrust acts along $\nb(\gamma-\theta_d)$, the balance holds when $\rb(\theta_d)$ has no component normal to this direction and its component along it equals $aT$. The first condition determines the pitch reference and the second the thrust,
+It remains to solve the force balance \eqref{eq:balance} for $T$ and $\theta_d$. Since the pitch angle both rotates the thrust and changes the lift, the balance has no closed-form solution, but it reduces to a scalar equation. Let $\rb(\theta)=\ub-\hat\fb(\vv,\theta)$ be the force left for the thrust to produce. Its components normal and parallel to $\nb(\gamma-\theta_d)$ must equal zero and $aT$, respectively, which gives the pitch reference and the thrust,
 \begin{align}
 h(\theta_d)&=0,\qquad h(\theta):=\rb(\theta)\cdot\nb_\perp(\gamma-\theta),\label{eq:h}\\
 T&=\frac1a\,\rb(\theta_d)\cdot\nb(\gamma-\theta_d).\label{eq:T}
 \end{align}
 We solve \eqref{eq:h} with a few Newton iterations initialized at the previous solution.
 
-How well \eqref{eq:h} can be solved depends on the slope of $h$ at the root,
+The regularity of the allocation is determined by the slope of $h$ at its root,
 \begin{equation}\label{eq:hprime}
 \begin{aligned}
 h'(\theta_d)={}&aT+\chi a\bar q S\Big(\hat C_{L_\alpha}\sin(\phi_d+\vartheta)\\
 &+C_D'(\alpha_d)\cos(\phi_d+\vartheta)\Big),
 \end{aligned}
 \end{equation}
-where $\phi_d=\gamma-\theta_d$, $\alpha_d=\theta_d+i_w-\vartheta$, and $C_D'=2C_{D_\alpha}\alpha$. The first term is the contribution of the thrust and the second that of the wing, so $h'$ quantifies the control authority of the pair $(T,\theta)$. This margin is large in hover, where $aT\approx g$, and in cruise, where $a\bar qS\hat C_{L_\alpha}$ is large. It is smallest when the wing is loaded and a small thrust points backward, the situation avoided by the back transition of Section~\ref{ssec:schedule}. As long as $h'(\theta_d)\ge\underline h>0$, the implicit function theorem ensures that the root is locally unique and depends smoothly on $(\ub,\vv,\gamma,\hat\pib)$. It also gives the rate of the pitch reference required by the pitch loop, $\dot\theta_d=-\partial_t h/h'(\theta_d)$, where $\partial_t h$ is the derivative of $h$ along the motion with $\theta$ held fixed. This derivative involves the state, $\dot\gamma$, $\dot{\hat\pib}$, the reference derivatives up to third order, and the measured accelerations, so no numerical differentiation is needed.
+where $\phi_d=\gamma-\theta_d$, $\alpha_d=\theta_d+i_w-\vartheta$, and $C_D'=2C_{D_\alpha}\alpha$. Its two terms, the contributions of the thrust and of the wing, quantify the control authority of the pair $(T,\theta)$. This margin is large in hover, where $aT\approx g$, and in cruise, where $a\bar qS\hat C_{L_\alpha}$ is large. It is smallest when the wing is loaded and a small thrust points backward, the situation avoided by the back transition of Section~\ref{ssec:schedule}. As long as $h'(\theta_d)\ge\underline h>0$, the implicit function theorem ensures that the root is locally unique and depends smoothly on $(\ub,\vv,\gamma,\hat\pib)$. It also gives the rate of the pitch reference required by the pitch loop, $\dot\theta_d=-\partial_t h/h'(\theta_d)$, where $\partial_t h$ is the derivative of $h$ along the motion with $\theta$ held fixed. This derivative involves the state, $\dot\gamma$, $\dot{\hat\pib}$, the reference derivatives up to third order, and the measured accelerations.
 
-Two limiting cases illustrate the allocation. In hover, $\hat\fb=0$, and \eqref{eq:h}--\eqref{eq:T} give $\theta_d=\gamma-\atant(u_x,u_z)$ and $T=\|\ub\|/a$, as in a quadrotor. In cruise, $\gamma=\pi/2$, and the pitch sets the lift that balances the vertical force while the thrust balances the drag, as in an airplane. Between them, the same two equations apply without switching.
+Two limiting cases illustrate the allocation. In hover, $\hat\fb=0$, and \eqref{eq:h}--\eqref{eq:T} give $\theta_d=\gamma-\atant(u_x,u_z)$ and $T=\|\ub\|/a$, as in a quadrotor. In cruise, $\gamma=\pi/2$, and the pitch sets the lift that balances the vertical force while the thrust balances the drag, as in an airplane.
 
-The allocation also determines which maneuvers can be flown. We call a reference \emph{feasible} if $\gamma^\star$ satisfies \eqref{eq:tilt_range} and, along the reference and for every $\hat\pib\in\Pi$, the allocation admits a solution with $0<T\le T_{\max}$, $|\theta_d|\le\theta_{\max}$, $|\vartheta|<\pi/2$ where $V_a>V_0$, $|\alpha_d|\le\alpha_{\max}$ (the range of validity of \eqref{eq:aero}) where $V_a\ge2V_0$, and $h'\ge\underline h$ for horizontal force demands within the disturbance bound. Feasibility is checked offline.
+This margin also provides a criterion for reference design. We call a reference \emph{feasible} if $\gamma^\star$ satisfies \eqref{eq:tilt_range} and, along the reference and for every $\hat\pib\in\Pi$, the allocation admits a solution with $0<T\le T_{\max}$, $|\theta_d|\le\theta_{\max}$, $|\vartheta|<\pi/2$ where $V_a>V_0$, $|\alpha_d|\le\alpha_{\max}$ (the range of validity of \eqref{eq:aero}) where $V_a\ge2V_0$, and $h'\ge\underline h$ for horizontal force demands within the disturbance bound. Feasibility is checked offline.
 
 \subsection{Lift estimation}\label{ssec:adapt}
-The allocation requires the lift coefficients, and the error of their estimate enters the position loop through $\Yb_d\tilde\pib$ in \eqref{eq:iss_pos}. Since the accelerations are measured and $T$, $\gamma$, $\theta$, and $\vv$ are known, the lift force is available as
+Lemma~\ref{lem:pos} shows that the lift estimation error enters the position loop through $\Yb_d\tilde\pib$. To estimate the coefficients, we use the measured accelerations and the known $T$, $\gamma$, $\theta$, and $\vv$, which give the lift force
 \begin{equation}\label{eq:zeta}
 \begin{aligned}
 \zetab&:=\begin{pmatrix}\ddot x\\ \ddot z+g\end{pmatrix}-aT\,\nb(\gamma-\theta)-\fb_D(\vv,\theta)\\
 &\phantom{:}=\Yb(\vv,\theta)\,\pib+\Deltab,\qquad \Deltab=(\Delta_x,\Delta_z)^{\top},
 \end{aligned}
 \end{equation}
-which gives the prediction error $\epsb:=\zetab-\Yb(\vv,\theta)\hat\pib$. We also store $N$ past pairs $(\Yb_j,\zetab_j)$, $j=1,\dots,N$, of $\Yb(\vv,\theta)$ and $\zetab$, with residuals $\epsb_j:=\zetab_j-\Yb_j\hat\pib=\Yb_j\tilde\pib+\Deltab_j$, where the subscript $j$ denotes the value when sample $j$ was recorded. Each sample enters and leaves the memory through a weight $w_j(t)\in[0,1]$ that follows a $C^{3}$ step of duration $\tau_m$, with $\sum_jw_j\le N$, which keeps the estimate rate continuous. The coefficients are identified when the stored data satisfy the rank condition
+which gives the prediction error $\epsb:=\zetab-\Yb(\vv,\theta)\hat\pib$. We also store $N$ past pairs $(\Yb_j,\zetab_j)$, $j=1,\dots,N$, of $\Yb(\vv,\theta)$ and $\zetab$, where the subscript $j$ denotes the value when sample $j$ was recorded. Their residuals are $\epsb_j:=\zetab_j-\Yb_j\hat\pib=\Yb_j\tilde\pib+\Deltab_j$. To keep the estimate rate continuous, each sample enters and leaves the memory through a weight $w_j(t)\in[0,1]$ that follows a $C^{3}$ step of duration $\tau_m$, with $\sum_jw_j\le N$. Identification relies on the rank condition
 \begin{equation}\label{eq:rank}
 \begin{gathered}
 \lambda_{\min}(\Omega(t))\ge\underline\lambda>0\quad\text{for }t\ge t_\Omega,\\
 \Omega:=\frac1N\sum_{j}w_j(t)\,\Yb_j^{\top}\Yb_j ,
 \end{gathered}
 \end{equation}
-which is verified online and holds once the memory contains two samples with nonzero weight, recorded above $V_0$ at different angles of attack. Following \cite{Chowdhary:ACC2011}, a sample is recorded when $\bar q$ exceeds a threshold and its regressor differs from the last one and, once the memory is full, replaces another only if this increases $\lambda_{\min}(\Omega)$.
+which is verified online and requires at least two samples with nonzero weight, recorded above $V_0$ at different angles of attack. Following \cite{Chowdhary:ACC2011}, a sample is recorded when $\bar q$ exceeds a threshold and its regressor differs from the last one and, once the memory is full, replaces another only if this increases $\lambda_{\min}(\Omega)$.
 
-To keep the estimate in $\Pi$, let $\Proj_\Pi$ be a $C^{3}$ projection \cite{Pomet:TAC1992,Krstic:book} that modifies its argument $\Gamma\mathbf w$ only within a boundary layer inside $\Pi$, a fraction $\varepsilon$ of its width, and satisfies $\tilde\pib^{\top}\big(\Gamma^{-1}\Proj_\Pi(\Gamma\mathbf w)-\mathbf w\big)\ge0$ for every $\mathbf w\in\R^{2}$ whenever $\pib\in\Pi_\varepsilon$. Section~S2 of the supplementary material details the projection and the memory. Finally, let $c_\Pi=\tfrac12\max\{\tilde\pib^{\top}\Gamma^{-1}\tilde\pib:\pib,\hat\pib\in\Pi\}$, which for diagonal $\Gamma$ equals $\tfrac12\big((\bar c_0-\underline c_0)^{2}/\Gamma_{11}+(\bar c_\alpha-\underline c_\alpha)^{2}/\Gamma_{22}\big)$, and let $\bar Y$ bound the stored regressors $\|\Yb_j\|$.
+To keep the estimate in $\Pi$, we use a $C^{3}$ projection $\Proj_\Pi$ \cite{Pomet:TAC1992,Krstic:book}, with $\Gamma>0$ the diagonal adaptation gain. It modifies its argument $\Gamma\mathbf w$ only within a boundary layer inside $\Pi$, a fraction $\varepsilon$ of its width, which is the margin left by Assumption~\ref{ass:lift}. It satisfies $\tilde\pib^{\top}\big(\Gamma^{-1}\Proj_\Pi(\Gamma\mathbf w)-\mathbf w\big)\ge0$ for every $\mathbf w\in\R^{2}$ whenever $\pib\in\Pi_\varepsilon$. Section~S2 of the supplementary material details the projection and the memory. To bound the estimation error, let $c_\Pi=\tfrac12\max\{\tilde\pib^{\top}\Gamma^{-1}\tilde\pib:\pib,\hat\pib\in\Pi\}$, which for diagonal $\Gamma$ equals $\tfrac12\big((\bar c_0-\underline c_0)^{2}/\Gamma_{11}+(\bar c_\alpha-\underline c_\alpha)^{2}/\Gamma_{22}\big)$, and let $\bar Y$ bound the stored regressors $\|\Yb_j\|$. The stored disturbances are assumed to satisfy $\|\Deltab_j\|\le\bar\delta$, including those of samples recorded before the time origin.
 
 \begin{lemma}[Lift estimation]\label{lem:transl}
-Consider the vehicle \eqref{eq:model} under Assumptions~\ref{ass:lift} and~\ref{ass:dist}, with the position control of Lemma~\ref{lem:pos} and the adaptive law
+Consider the vehicle \eqref{eq:model} under Assumptions~\ref{ass:lift}--\ref{ass:ref}, with the position control of Lemma~\ref{lem:pos} and the adaptive law
 \begin{equation}\label{eq:adapt}
 \begin{aligned}
 \dot{\hat\pib}=\Proj_\Pi\Big(\Gamma\Big[&\Yb_d^{\top}\begin{pmatrix}\xi_2\\ \xi_4\end{pmatrix}+\kappa\,\Yb(\vv,\theta)^{\top}\epsb\\
 &+\frac{\kappa_c}{N}\sum_{j}w_j(t)\,\Yb_j^{\top}\epsb_j\Big]\Big),\qquad \hat\pib(0)\in\Pi,
 \end{aligned}
 \end{equation}
-with $\Gamma>0$ diagonal and $\kappa,\kappa_c\ge0$. On any interval $[0,t_1)$, $t_1\le\infty$, on which the allocation admits a solution and $|\theta|,|\theta_d|\le\theta_{\max}$, the following properties hold.
+with $\kappa,\kappa_c\ge0$. On any interval $[0,t_1)$, $t_1\le\infty$, on which the allocation admits a solution with $T\ge0$ and $|\theta|,|\theta_d|\le\theta_{\max}$, the following properties hold.
 \begin{enumerate}[(i)]
 \item \emph{Boundedness.} $\hat\pib(t)\in\Pi$ and
 \begin{equation}\label{eq:y_int}
 \|\xib(t)\|^{2}\le M_0^{2}+2\int_0^{t}\|\xib\|\,\bar p\,dt',
 \end{equation}
 where $M_0^{2}=\|\xib(0)\|^{2}+4c_\Pi+\bar\delta^{2}/\kmin^{2}+(\kappa+\kappa_c)\bar\delta^{2}/(2\kmin)$.
-\item \emph{Tracking.} If $t_1=\infty$, $\bar\delta=0$, and $\bar p$ is bounded with $\|\xib\|\,\bar p$ integrable, then $\xib(t)\to0$ for every $\pib\in\Pi_\varepsilon$.
+\item \emph{Tracking.} If $t_1=\infty$, $\Deltab(t)=0$ and $w_j(t)\Deltab_j=0$ for all $j$ from some time $t_0\ge0$ on, and $\bar p$ is bounded with $\|\xib\|\,\bar p$ integrable, then $\xib(t)\to0$ for every $\pib\in\Pi_\varepsilon$.
 \item \emph{Identification.} If $\kappa_c>0$ and the rank condition \eqref{eq:rank} holds, then $(\xib,\tilde\pib)$ converges exponentially up to the disturbances and the pitch error. For $t\ge t_\Omega$,
 \begin{equation}\label{eq:exp_lem}
 \begin{aligned}
@@ -441,7 +433,7 @@ where $M_0^{2}=\|\xib(0)\|^{2}+4c_\Pi+\bar\delta^{2}/\kmin^{2}+(\kappa+\kappa_c)
 &+2\int_{t_\Omega}^{t}\!e^{-c(t-t')}\|\xib\|\,\bar p\,dt',
 \end{aligned}
 \end{equation}
-where $E_\Omega=\|\xib(t_\Omega)\|^{2}+\|\tilde\pib(t_\Omega)\|^{2}/\lambda_{\min}(\Gamma)$, $(c,b)=(2c_1,0)$ if $\bar\delta=0$ and $(c,b)=(c_1,2c_2\bar\delta^{2}/c_1)$ otherwise, $c_1=\min\{\kmin,\ \kappa_c\underline\lambda\,\lambda_{\min}(\Gamma)\}$, and $c_2=\frac{1}{2\kmin}+\frac{\kappa_c\bar Y^{2}}{2\underline\lambda}+\frac{\kappa}{4}$.
+where $E_\Omega=\|\xib(t_\Omega)\|^{2}+\|\tilde\pib(t_\Omega)\|^{2}/\lambda_{\min}(\Gamma)$, $(c,b)=(c_1,2c_2\bar\delta^{2}/c_1)$, $c_1=\min\{\kmin,\ \kappa_c\underline\lambda\,\lambda_{\min}(\Gamma)\}$, and $c_2=\frac{1}{2\kmin}+\frac{\kappa_c\bar Y^{2}}{2\underline\lambda}+\frac{\kappa}{4}$. On any interval $[t_a,t_b)$, $t_a\ge t_\Omega$, on which $\Deltab(t)=0$ and $w_j(t)\Deltab_j=0$ for all $j$, \eqref{eq:exp_lem} holds with $t_a$ in place of $t_\Omega$ and $(c,b)=(2c_1,0)$.
 \end{enumerate}
 \end{lemma}
 
@@ -450,7 +442,7 @@ Consider
 \begin{equation}\label{eq:V_adapt}
 V=V_t+\tfrac12\tilde\pib^{\top}\Gamma^{-1}\tilde\pib,
 \end{equation}
-with $V_t$ as in the proof of Lemma~\ref{lem:pos}, and let $\mathbf w$ denote the bracket in \eqref{eq:adapt}. By the expression of $\dot V_t$ obtained there, the terms of $\dot V$ involving the parameter error are $\tilde\pib^{\top}\big(\mathbf w-\Gamma^{-1}\dot{\hat\pib}\big)+\tilde\pib^{\top}\big(\Yb_d^{\top}(\xi_2,\xi_4)^{\top}-\mathbf w\big)$. The projection property ensures that the first term is nonpositive and that $\hat\pib(t)\in\Pi$. With $\Yb=\Yb(\vv,\theta)$, the second term equals $-\kappa\tilde\pib^{\top}\Yb^{\top}\epsb-\frac{\kappa_c}{N}\sum_jw_j\tilde\pib^{\top}\Yb_j^{\top}\epsb_j$. Since $\epsb=\Yb\tilde\pib+\Deltab$ and $\epsb_j=\Yb_j\tilde\pib+\Deltab_j$, we obtain
+with $V_t$ as in the proof of Lemma~\ref{lem:pos}, and let $\mathbf w$ denote the bracket in \eqref{eq:adapt}. Adding the derivative of the parameter term to the expression of $\dot V_t$ obtained there, the terms of $\dot V$ involving the parameter error are $\tilde\pib^{\top}\big(\mathbf w-\Gamma^{-1}\dot{\hat\pib}\big)+\tilde\pib^{\top}\big(\Yb_d^{\top}(\xi_2,\xi_4)^{\top}-\mathbf w\big)$. The projection property ensures that the first term is nonpositive and that $\hat\pib(t)\in\Pi$. With $\Yb=\Yb(\vv,\theta)$, the second term equals $-\kappa\tilde\pib^{\top}\Yb^{\top}\epsb-\frac{\kappa_c}{N}\sum_jw_j\tilde\pib^{\top}\Yb_j^{\top}\epsb_j$. Since $\epsb=\Yb\tilde\pib+\Deltab$ and $\epsb_j=\Yb_j\tilde\pib+\Deltab_j$, we obtain
 \begin{equation}\label{eq:Vt_dot}
 \dot V\le-2\kmin V_t-\kpmin V_t^{2}+\sqrt{2V_t}\,\big(\bar\delta+\|\pb\|\big)+\Phi,
 \end{equation}
@@ -462,24 +454,28 @@ with $V_t$ as in the proof of Lemma~\ref{lem:pos}, and let $\mathbf w$ denote th
 \end{equation}
 The bound holds because each prediction-error product has the form $-\|\mathbf a\|^{2}-\mathbf a^{\top}\mathbf b$ with $\|\mathbf b\|\le\bar\delta$, which is at most $\bar\delta^{2}/4$, and $\sum_jw_j\le N$.
 
-Let $y=\|\xib\|$. From \eqref{eq:Vt_dot} and $\|\pb\|\le\bar p$, $\dot V\le-\kmin y^{2}+\bar\delta y+\bar\Phi+y\bar p\le-\tfrac12\kmin y^{2}+\bar\delta^{2}/(2\kmin)+\bar\Phi+y\bar p$. Since $\tfrac12\tilde\pib^{\top}\Gamma^{-1}\tilde\pib\le c_\Pi$, we have $\tfrac12y^{2}\ge V-c_\Pi$, so $\dot V\le-\kmin(V-c_\Pi)+\bar\delta^{2}/(2\kmin)+\bar\Phi+y\bar p$. The comparison lemma, $V(0)\le\tfrac12\|\xib(0)\|^{2}+c_\Pi$, and $y^{2}\le2V$ give (i). If $\bar\delta=0$, then $\Phi\le0$ and $\dot V\le-\kmin y^{2}+y\bar p$, so $y$ is square integrable under the hypotheses of (ii). Since $\xib$ is bounded by (i), so is $\dot\xib$, and $y\to0$ by Barbalat's lemma. For (iii), we retain the third term of $\Phi$, bound its first two terms together by $\kappa\bar\delta^{2}/4$ and the fourth by $\kappa_c\bar Y\bar\delta\|\tilde\pib\|$, and obtain, for $t\ge t_\Omega$,
+Let $y=\|\xib\|$. From \eqref{eq:Vt_dot} and $\|\pb\|\le\bar p$, $\dot V\le-\kmin y^{2}+\bar\delta y+\bar\Phi+y\bar p\le-\tfrac12\kmin y^{2}+\bar\delta^{2}/(2\kmin)+\bar\Phi+y\bar p$. Since $\tfrac12\tilde\pib^{\top}\Gamma^{-1}\tilde\pib\le c_\Pi$, we have $\tfrac12y^{2}\ge V-c_\Pi$, so $\dot V\le-\kmin(V-c_\Pi)+\bar\delta^{2}/(2\kmin)+\bar\Phi+y\bar p$. The comparison lemma, $V(0)\le\tfrac12\|\xib(0)\|^{2}+c_\Pi$, and $y^{2}\le2V$ give (i).
+
+Under the hypotheses of (ii), $\Deltab$ and the $w_j\Deltab_j$ vanish for $t\ge t_0$. Consequently, $\Phi\le0$ and $\dot V\le-\kmin y^{2}+y\bar p$, so $y$ is square integrable on $[t_0,\infty)$ under the hypotheses of (ii). Since $\xib$ is bounded by (i), so is $\dot\xib$, and $y\to0$ by Barbalat's lemma.
+
+For (iii), we retain the third term of $\Phi$, bound its first two terms together by $\kappa\bar\delta^{2}/4$ and the fourth by $\kappa_c\bar Y\bar\delta\|\tilde\pib\|$, and obtain, for $t\ge t_\Omega$,
 \begin{equation}\label{eq:V_exp}
 \begin{aligned}
 \dot V&\le-\kmin y^{2}+\bar\delta y-\kappa_c\underline\lambda\|\tilde\pib\|^{2}+\kappa_c\bar Y\bar\delta\|\tilde\pib\|+\tfrac14\kappa\bar\delta^{2}+y\bar p\\
 &\le-\tfrac12\kmin y^{2}-\tfrac12\kappa_c\underline\lambda\|\tilde\pib\|^{2}+c_2\bar\delta^{2}+y\bar p
 \end{aligned}
 \end{equation}
-by completing squares. Since $\tfrac12y^{2}+\tfrac12\|\tilde\pib\|^{2}/\lambda_{\max}(\Gamma)\le V\le\tfrac12y^{2}+\tfrac12\|\tilde\pib\|^{2}/\lambda_{\min}(\Gamma)$, the first two terms are bounded by $-c_1V$, and by $-2c_1V$ in the first line of \eqref{eq:V_exp} when $\bar\delta=0$. The comparison lemma then yields \eqref{eq:exp_lem}. Memory updates do not affect this argument because $\Omega$ enters $\dot V$ but not $V$.
+by completing squares. Since $\tfrac12y^{2}+\tfrac12\|\tilde\pib\|^{2}/\lambda_{\max}(\Gamma)\le V\le\tfrac12y^{2}+\tfrac12\|\tilde\pib\|^{2}/\lambda_{\min}(\Gamma)$, the first two terms are bounded by $-c_1V$, and by $-2c_1V$ in the first line of \eqref{eq:V_exp} when $\Deltab$ and the $w_j\Deltab_j$ vanish. The comparison lemma, applied from $t_\Omega$ or from $t_a$, then yields \eqref{eq:exp_lem} in both cases. Memory updates do not affect this argument because $\Omega$ enters $\dot V$ but not $V$.
 \end{proof}
 
-The three terms of \eqref{eq:adapt} play different roles. The first is the tracking-error term, which alone does not identify the coefficients without persistent excitation. The second is the prediction-error term of composite adaptation \cite{Slotine:Automatica1989}. The third is the concurrent-learning term \cite{Chowdhary:JGCD2011,Chowdhary:IJACSP2013}, which replaces persistent excitation by the rank condition \eqref{eq:rank}. Dynamic regressor extension and mixing \cite{Du:TAES2025} is an alternative that also avoids persistent excitation. Only the lift coefficients are adapted. The moment error is a matched perturbation that the pitch loop rejects, and the drag error is compensated through $\ub$. In contrast, the lift determines the trim \eqref{eq:trim} and the margin \eqref{eq:hprime}, and its error dominates the vertical force balance in cruise.
+The tracking-error term of \eqref{eq:adapt} alone does not identify the coefficients without persistent excitation. To identify them, the law adds the prediction-error term of composite adaptation \cite{Slotine:Automatica1989} and the concurrent-learning term \cite{Chowdhary:JGCD2011,Chowdhary:IJACSP2013}, which replaces persistent excitation by the rank condition \eqref{eq:rank}. Dynamic regressor extension and mixing \cite{Du:TAES2025} is an alternative that also avoids persistent excitation. Only the lift coefficients are adapted, because the lift determines the trim \eqref{eq:trim} and the margin \eqref{eq:hprime}, and its error dominates the vertical force balance in cruise. In contrast, the drag error is compensated through $\ub$, and the moment error is a matched perturbation that the pitch loop rejects.
 
 \subsection{Pitch and tilt control}\label{ssec:inner}
-The inner loops must make the pitch and tilt angles track the reference $\theta_d$ of the allocation and the schedule $\gamma_d$. Define the tracking errors
+To realize the force computed by the position control, the inner loops track the pitch reference $\theta_d$ of the allocation and the schedule $\gamma_d$. The tracking errors are
 \begin{equation}\label{eq:e_inner}
 e_\theta=\theta-\theta_d,\qquad e_\gamma=\gamma-\gamma_d .
 \end{equation}
-The allocation provides $\dot\theta_d$ but not $\ddot\theta_d$. The pitch loop therefore treats $\ddot\theta_d$ as part of its disturbance, together with $\Delta_\theta$ and the error $\tilde M_a$ of the nominal pitching moment,
+Since the allocation provides $\dot\theta_d$ but not $\ddot\theta_d$, the pitch loop treats $\ddot\theta_d$ as part of its disturbance. Let $\tilde M_a$ be the difference between the pitching moment $M_a$ and the nominal value used by the controller. The lumped pitch disturbance is
 \begin{equation}\label{eq:Dtilde}
 \tilde\Delta_\theta:=\Delta_\theta+J^{-1}\tilde M_a-\ddot\theta_d ,
 \end{equation}
@@ -491,38 +487,38 @@ Consider the pitch and tilt dynamics \eqref{eq:model_th}--\eqref{eq:model_ga} wi
 \tau&=J\big(-\lambda_\theta\dot e_\theta+\nu_\theta(\sigma_\theta)\big)-M_a(\vv,\theta),\label{eq:sig_th}\\
 u_\gamma&=\ddot\gamma_d-\lambda_\gamma\dot e_\gamma+\nu_\gamma(\sigma_\gamma),\label{eq:sig_ga}
 \end{align}
-where $M_a$ is evaluated with its nominal coefficients and, for $j\in\{\theta,\gamma\}$ and $\sigma\in\R$,
+where $M_a$ is evaluated with its nominal coefficients and scaled by $\chi$, and, for $\ell\in\{\theta,\gamma\}$ and $\sigma\in\R$,
 \begin{equation}\label{eq:gsta}
 \begin{aligned}
-\sigma_j&=\dot e_j+\lambda_j e_j,\\
-\nu_j(\sigma)&=-\beta_{1j}\cl{\sigma}{1/2}-\beta_{2j}\,\sigma+z_j,\\
-\dot z_j&=-\beta_{3j}\sgn\sigma-\beta_{4j}\,\sigma ,
+\sigma_\ell&=\dot e_\ell+\lambda_\ell e_\ell,\\
+\nu_\ell(\sigma)&=-\beta_{1\ell}\cl{\sigma}{1/2}-\beta_{2\ell}\,\sigma+z_\ell,\\
+\dot z_\ell&=-\beta_{3\ell}\sgn\sigma-\beta_{4\ell}\,\sigma ,
 \end{aligned}
 \end{equation}
-with gains $\lambda_j,\beta_{ij}>0$. Let $[0,t_1)$, $t_1\le\infty$, be an interval on which $\tilde\Delta_\theta$ and $\Delta_\gamma$ are Lipschitz with
+with gains $\lambda_\ell,\beta_{i\ell}>0$. Let $[0,t_1)$, $t_1\le\infty$, be an interval on which $\tilde\Delta_\theta$ and $\Delta_\gamma$ are Lipschitz with
 \begin{equation}\label{eq:dist_lip}
 |\dot{\tilde\Delta}_\theta(t)|\le\delta_\theta,\qquad |\dot\Delta_\gamma(t)|\le\delta_\gamma\quad\text{for almost every }t ,
 \end{equation}
-and let the gains $\beta_i=\beta_{ij}$ satisfy, with $\delta=\delta_j$,
+and let the gains $\beta_i=\beta_{i\ell}$ satisfy, with $\delta=\delta_\ell$,
 \begin{equation}\label{eq:gain_cond}
 \beta_3>\delta,\qquad \beta_1^{2}\left(\beta_3-\delta\right)>4\delta^{2}.
 \end{equation}
+For each loop, let $\omega_1,\omega_2>0$ be the constants \eqref{eq:omegas}, determined by its gains and $\delta_\ell$, and let $\Lambda_\ell\ge0$ be the constant defined in the proof from $\sigma_\ell(0)$, $z_\ell(0)$, and the initial value of the disturbance. Define
+\begin{equation}\label{eq:Tsettle}
+T_s(\Lambda)=\frac{2}{\omega_2}\ln\!\Big(1+\frac{\omega_2}{\omega_1}\sqrt{\Lambda}\Big).
+\end{equation}
 Then, on $[0,t_1)$:
 \begin{enumerate}[(i)]
-\item Each sliding variable $\sigma_j$ vanishes in finite time, no later than
-\begin{equation}\label{eq:Tsettle}
-T_s(\Lambda_j)=\frac{2}{\omega_2}\ln\!\Big(1+\frac{\omega_2}{\omega_1}\sqrt{\Lambda_j}\Big),
-\end{equation}
-and remains at zero thereafter, so that $e_j$ then converges exponentially at the rate $\lambda_j$. The constants $\omega_1,\omega_2>0$ in \eqref{eq:omegas} depend on the gains and on $\delta_j$, and $\Lambda_j\ge0$, the initial value of \eqref{eq:V_lem}, on the initial conditions.
+\item If $t_1>T_s(\Lambda_\ell)$, loop $\ell$ reaches its sliding set, where $\sigma_\ell=0$ and $z_\ell$ cancels the disturbance, no later than $T_s(\Lambda_\ell)$ and remains there, so that $e_\ell$ then converges exponentially at the rate $\lambda_\ell$.
 \item If the tilt loop starts on its sliding set, $\sigma_\gamma(0)=0$ and $z_\gamma(0)=-\Delta_\gamma(0)$, then $\sigma_\gamma\equiv0$ and $e_\gamma(t)=e_\gamma(0)e^{-\lambda_\gamma t}$.
-\item Let $T_\theta$ be the instant at which $\sigma_\theta$ vanishes. Then $e_\theta(t)=e_\theta(T_\theta)e^{-\lambda_\theta(t-T_\theta)}$ for $t\ge T_\theta$, and
+\item The pitch error satisfies
 \begin{equation}\label{eq:Etheta}
 \begin{aligned}
-|e_\theta(t)|&\le|e_\theta(0)|+\bar\sigma_\theta/\lambda_\theta,\\
-\int_0^{t_1}\!|e_\theta(t)|\,dt&\le\big(|e_\theta(0)|+T_s(\Lambda_\theta)\,\bar\sigma_\theta\big)/\lambda_\theta,
+|e_\theta(t)|\le{}&|e_\theta(0)|e^{-\lambda_\theta t}\\
+&+\frac{\bar\sigma_\theta}{\lambda_\theta}\Big(e^{-\lambda_\theta\max\{t-T_s(\Lambda_\theta),0\}}-e^{-\lambda_\theta t}\Big),
 \end{aligned}
 \end{equation}
-where $\bar\sigma_\theta=\sqrt{\Lambda_\theta/\beta_{4\theta}}$.
+where $\bar\sigma_\theta=\sqrt{\Lambda_\theta/\beta_{4\theta}}$. If the pitch loop reaches its sliding set at $T_\theta<t_1$, then $e_\theta(t)=e_\theta(T_\theta)e^{-\lambda_\theta(t-T_\theta)}$ for $t\ge T_\theta$.
 \end{enumerate}
 \end{lemma}
 
@@ -532,130 +528,120 @@ Substituting \eqref{eq:sig_th}--\eqref{eq:gsta} into \eqref{eq:model_th}--\eqref
 \dot\sigma_\theta=\nu_\theta(\sigma_\theta)+\tilde\Delta_\theta(t),\qquad
 \dot\sigma_\gamma=\nu_\gamma(\sigma_\gamma)+\Delta_\gamma(t).
 \end{equation}
-Thus, the integral term $z_\theta$ compensates $\ddot\theta_d$ together with $\Delta_\theta$. With the gains $\beta_i=\beta_{ij}$ of loop $j$, both equations in \eqref{eq:sigma_dyn} have the form
+Thus, the integral term $z_\theta$ compensates $\ddot\theta_d$ together with $\Delta_\theta$. With the gains $\beta_i=\beta_{i\ell}$ of loop $\ell$, both equations in \eqref{eq:sigma_dyn} have the form
 \begin{equation}\label{eq:s_sys}
 \begin{aligned}
 \dot s_1&=-\beta_1\cl{s_1}{1/2}-\beta_2 s_1+s_2,\\
 \dot s_2&=-\beta_3\sgn(s_1)-\beta_4 s_1+\varrho(t),
 \end{aligned}
 \end{equation}
-understood in the sense of Filippov, where $s_1=\sigma_j$, $s_2$ is the integral term plus the disturbance ($s_2=z_\theta+\tilde\Delta_\theta$ or $s_2=z_\gamma+\Delta_\gamma$), and $\varrho$ is the time derivative of the disturbance, so $|\varrho(t)|\le\delta$. Let $w:=\beta_1\cl{s_1}{1/2}+\beta_2 s_1-s_2$ and consider
+understood in the sense of Filippov, where $s_1=\sigma_\ell$, $s_2$ is the integral term plus the disturbance ($s_2=z_\theta+\tilde\Delta_\theta$ or $s_2=z_\gamma+\Delta_\gamma$), and $\varrho$ is the time derivative of the disturbance, so $|\varrho(t)|\le\delta$. Let $s_3:=\beta_1\cl{s_1}{1/2}+\beta_2 s_1-s_2$ and consider
 \begin{equation}\label{eq:V_lem}
-V_j=2\beta_3|s_1|+\beta_4 s_1^{2}+\tfrac12 s_2^{2}+\tfrac12 w^{2},
+V_\ell=2\beta_3|s_1|+\beta_4 s_1^{2}+\tfrac12 s_2^{2}+\tfrac12 s_3^{2},
 \end{equation}
-whose initial value is the constant $\Lambda_j:=V_j(0)$ of the statement. This function is continuous, positive definite, and differentiable except on the line $s_1=0$, which the trajectories cross instantaneously when $s_2\neq0$. Following \cite{Moreno:CDC2008}, it therefore suffices to consider $s_1\neq0$. There, $\dot s_1=-w$ and direct computation gives $\dot V_j=-\big(\beta_3\sgn(s_1)+\beta_4s_1\big)(w+s_2)-\big(\tfrac{\beta_1}{2|s_1|^{1/2}}+\beta_2\big)w^{2}+(s_2-w)\varrho$. Since $w+s_2=\beta_1\cl{s_1}{1/2}+\beta_2s_1$, the first product is positive definite in $s_1$. Let $q_1=\beta_1(\beta_3-\delta)-4\delta^{2}/\beta_1$, $q_2=\beta_2(\beta_3-\delta)$, $q_3=\beta_2\beta_4$, $\eta_1=2\beta_3+\tfrac32\beta_1^{2}$, $\eta_2=\beta_4+\tfrac32\beta_2^{2}$, and
+whose initial value is the constant $\Lambda_\ell:=V_\ell(0)$ of the statement. This function is continuous, positive definite, and differentiable except on the line $s_1=0$, which the trajectories cross instantaneously when $s_2\neq0$. Following \cite{Moreno:CDC2008}, it therefore suffices to consider $s_1\neq0$. There, $\dot s_1=-s_3$ and direct computation gives $\dot V_\ell=-\big(\beta_3\sgn(s_1)+\beta_4s_1\big)(s_3+s_2)-\big(\tfrac{\beta_1}{2|s_1|^{1/2}}+\beta_2\big)s_3^{2}+(s_2-s_3)\varrho$. Since $s_3+s_2=\beta_1\cl{s_1}{1/2}+\beta_2s_1$, the first product is positive definite in $s_1$. Let $q_1=\beta_1(\beta_3-\delta)-4\delta^{2}/\beta_1$, $q_2=\beta_2(\beta_3-\delta)$, $q_3=\beta_2\beta_4$, $\eta_1=2\beta_3+\tfrac32\beta_1^{2}$, $\eta_2=\beta_4+\tfrac32\beta_2^{2}$, and
 \begin{equation}\label{eq:omegas}
 \begin{aligned}
 \omega_1&=\min\Big\{\frac{q_1}{2\sqrt{\eta_1}},\ \frac{\sqrt{\beta_1q_1}}{2},\ \frac{q_2}{2\sqrt{\eta_2}}\Big\},\\
 \omega_2&=\min\Big\{\frac{q_2}{2\eta_1},\ \frac{q_3}{\eta_2},\ \frac{\beta_2}{2}\Big\},
 \end{aligned}
 \end{equation}
-which are positive by \eqref{eq:gain_cond}. Bounding the last term of $\dot V_j$ using $|\varrho|\le\delta$ and Young's inequality and comparing the result term by term with $V_j$ yields $\dot V_j\le-\omega_1\sqrt{V_j}-\omega_2V_j$ (supplementary material). Integrating this inequality gives $\sqrt{V_j(t)}\le\max\{0,(\sqrt{\Lambda_j}+\omega_1/\omega_2)e^{-\omega_2t/2}-\omega_1/\omega_2\}$, which vanishes at $T_s(\Lambda_j)$. Once $\sigma_j=0$, the definition of $\sigma_j$ gives $\dot e_j=-\lambda_je_j$, which proves (i). Part (ii) follows from the invariance of the origin of \eqref{eq:s_sys}. To prove (iii), note that $V_\theta$ is nonincreasing and $V_\theta\ge\beta_{4\theta}\sigma_\theta^{2}$, so $|\sigma_\theta(t)|\le\bar\sigma_\theta$. Since $\dot e_\theta=-\lambda_\theta e_\theta+\sigma_\theta$, we have $|e_\theta(t)|\le|e_\theta(0)|e^{-\lambda_\theta t}+\int_0^{t}e^{-\lambda_\theta(t-t')}|\sigma_\theta(t')|dt'$, which gives the first bound in \eqref{eq:Etheta}. Integrating this inequality with $\sigma_\theta=0$ after $T_\theta\le T_s(\Lambda_\theta)$ gives the second bound.
+which are positive by \eqref{eq:gain_cond}. Bounding the last term of $\dot V_\ell$ with $|\varrho|\le\delta$ and Young's inequality, and comparing the result term by term with $V_\ell$, yields $\dot V_\ell\le-\omega_1\sqrt{V_\ell}-\omega_2V_\ell$ (Section~S5 of the supplementary material). Integrating this inequality gives $\sqrt{V_\ell(t)}\le\max\{0,(\sqrt{\Lambda_\ell}+\omega_1/\omega_2)e^{-\omega_2t/2}-\omega_1/\omega_2\}$, which vanishes at $T_s(\Lambda_\ell)$. Since $V_\ell=0$ only at $s_1=s_2=0$, the loop is then on its sliding set. Once $\sigma_\ell\equiv0$, the definition of $\sigma_\ell$ gives $\dot e_\ell=-\lambda_\ell e_\ell$, which proves (i). Part (ii) follows from the invariance of the origin of \eqref{eq:s_sys}. To prove (iii), note that $V_\theta$ is nonincreasing and $V_\theta\ge\beta_{4\theta}\sigma_\theta^{2}$, so $|\sigma_\theta(t)|\le\bar\sigma_\theta$, and $\sigma_\theta(t)=0$ for $t\ge T_s(\Lambda_\theta)$. Since $\dot e_\theta=-\lambda_\theta e_\theta+\sigma_\theta$, we have $|e_\theta(t)|\le|e_\theta(0)|e^{-\lambda_\theta t}+\int_0^{t}e^{-\lambda_\theta(t-t')}|\sigma_\theta(t')|dt'$, and evaluating the integral with these two properties of $\sigma_\theta$ gives \eqref{eq:Etheta}.
 \end{proof}
 
 \subsection{Actuator commands}\label{ssec:actuators}
-The control laws deliver the thrust $T$, the pitching torque $\tau$, and the tilt acceleration $u_\gamma$, which is applied to the tilt mechanism. The torque \eqref{eq:tau} is distributed between the rotors and the elevator as $l_1(T_f-T_r)\cos\gamma=(1-\varsigma)\tau$ and $\bar qS\bar cC_{m_\delta}\delta=\varsigma\tau$, with the blending factor
+The preceding laws deliver $T$, $\tau$, and $u_\gamma$, the latter applied to the tilt mechanism. To realize the torque \eqref{eq:tau}, we distribute it between the rotors and the elevator as $l_1(T_f-T_r)\cos\gamma=(1-\varsigma)\tau$ and $\bar qS\bar cC_{m_\delta}\delta_e=\varsigma\tau$, with the blending factor
 \begin{equation}\label{eq:blend}
 \varsigma=\frac{\bar q}{\bar q+\bar q_0\cos^{2}\gamma},
 \end{equation}
-where $\bar q_0>0$ is a design dynamic pressure. With $d:=\bar q+\bar q_0\cos^{2}\gamma$, \eqref{eq:blend} gives $1-\varsigma=\bar q_0\cos^{2}\gamma/d$ and $\varsigma=\bar q/d$. Solving the two relations above for $T_f-T_r$ and $\delta$, and using $T=T_f+T_r$, gives the actuator commands
+where $\bar q_0>0$ is a design dynamic pressure. With $d:=\bar q+\bar q_0\cos^{2}\gamma$, \eqref{eq:blend} gives $1-\varsigma=\bar q_0\cos^{2}\gamma/d$ and $\varsigma=\bar q/d$. Together with $T=T_f+T_r$, these relations give the actuator commands
 \begin{equation}\label{eq:actuators}
 \begin{gathered}
 T_{f}=\tfrac12T+\frac{\bar q_0\cos\gamma}{2l_1d}\,\tau,\qquad T_{r}=\tfrac12T-\frac{\bar q_0\cos\gamma}{2l_1d}\,\tau,\\
-\delta=\frac{\tau}{d\,S\bar c\,C_{m_\delta}} .
+\delta_e=\frac{\tau}{d\,S\bar c\,C_{m_\delta}} .
 \end{gathered}
 \end{equation}
-The torque is thus produced by the differential thrust at zero airspeed and by the elevator when the rotors are horizontal, and the commands are bounded wherever $d>0$. Section~S2 of the supplementary material gives their bounds and verifies the actuator limits along the flights.
+The torque is thus produced by the differential thrust at zero airspeed and by the elevator when the rotors are horizontal, and the commands are bounded for $d\ge d_{\min}>0$. Section~S2 of the supplementary material gives their bounds and checks the actuator limits.
 
 \subsection{Main result}\label{ssec:main}\label{ssec:conditions}
-Lemmas~\ref{lem:pos}--\ref{lem:gsta} hold while the allocation is admissible and the pitch-loop disturbance is Lipschitz, and both properties depend on the closed-loop trajectory. We therefore state three conditions on a set determined by the initial conditions, and Theorem~\ref{thm:main} shows that the trajectory does not leave it.
+We now combine Lemmas~\ref{lem:pos}--\ref{lem:gsta}, which hold while the allocation is admissible and the pitch-loop disturbance is Lipschitz. We say that the allocation is \emph{admissible} when the solution $(T,\theta_d)$ of \eqref{eq:balance} used by the controller satisfies $0<T\le T_{\max}$, $h'(\theta_d)\ge\underline h>0$, $|\theta|,|\theta_d|\le\theta_{\max}$, $|\vartheta|<\pi/2$ where $V_a>V_0$, $|\alpha|\le\alpha_{\max}$ where $V_a\ge2V_0$, and $d\ge d_{\min}$. The main result assumes these two properties along the closed-loop trajectory and requires two conditions.
 
 First, the time origin of the analysis is taken once the tilt loop is in sliding mode,
 \begin{equation}\label{eq:init_tilt}
 \sigma_\gamma(0)=0,\qquad z_\gamma(0)=-\Delta_\gamma(0).
 \end{equation}
-By Lemma~\ref{lem:gsta}(i), this occurs from any initial condition within the time \eqref{eq:Tsettle}, independently of the other loops, and it already holds when the maneuver starts after hovering. During reaching, $\dddot\gamma$ contains the derivative of $\cl{\sigma_\gamma}{1/2}$, which is unbounded at the zero crossings of $\sigma_\gamma$ and would enter the derivative of $\tilde\Delta_\theta$ through the measured tilt angle used by the allocation. The interval before the time origin is not covered by the analysis.
+By Lemma~\ref{lem:gsta}(i), the tilt loop reaches this set from any initial condition within the time \eqref{eq:Tsettle}, independently of the other loops, and \eqref{eq:init_tilt} already holds when the maneuver starts after hovering. During reaching, however, $\dddot\gamma$ contains the derivative of $\cl{\sigma_\gamma}{1/2}$, which is unbounded at the zero crossings of $\sigma_\gamma$ and would enter the derivative of $\tilde\Delta_\theta$ through the measured tilt angle used by the allocation. The analysis therefore does not cover the interval before the time origin.
 
-Second, the pitch loop must be fast relative to the position loop. Since $\Lambda_\theta$ involves the unknown initial value of the disturbance, let $\bar\Lambda_\theta$ be a known bound on it, and let
-\begin{equation}\label{eq:ebar}
-\begin{aligned}
-\bar e_\theta&=|e_\theta(0)|+\lambda_\theta^{-1}\sqrt{\bar\Lambda_\theta/\beta_{4\theta}},\\
-\bar{\mathcal E}_\theta&=\lambda_\theta^{-1}\Big(|e_\theta(0)|+T_s(\bar\Lambda_\theta)\sqrt{\bar\Lambda_\theta/\beta_{4\theta}}\Big)
-\end{aligned}
+Second, the pitch loop must be fast relative to the position loop. Since $\Lambda_\theta$ depends on the unknown initial value of the disturbance, let $\bar\Lambda_\theta$ be a known bound on it. Evaluating the right-hand side of \eqref{eq:Etheta} with $\bar\Lambda_\theta$ gives a bound $\bar e_\theta(t)$ on the pitch error, which decays exponentially after $T_s(\bar\Lambda_\theta)$. Let $M=(M_0^{2}+2)^{1/2}$, with $M_0$ of Lemma~\ref{lem:transl}, which will bound the position error. The pitch error perturbs the force through the sensitivity $aT+L_f$ of Lemma~\ref{lem:pos}, where $L_f=a\bar qSc_f$ and $c_f=(\bar c_\alpha^{2}+\max|C_D'|^{2})^{1/2}$, with the maximum over $|\alpha|\le\theta_{\max}+|i_w|+\pi/2$. The tilt error does not enter, because the allocation uses the measured tilt angle. This sensitivity grows with the dynamic pressure and thus varies along the maneuver. While the allocation is admissible and $\|\xib\|\le M$, we have $T\le T_{\max}$ and $V_a\le\|\vv_d(t)\|+\bar v_e(M)$, where $\bar v_e(M)$ is the maximum of the velocity error $\|(\dot e_x,\dot e_z)\|$ over $\|\xib\|\le M$, obtained from \eqref{eq:xi}. Hence, $aT+L_f\le\varpi(M,t)$, with
+\begin{equation}\label{eq:varpi}
+\varpi(M,t):=aT_{\max}+\tfrac12a\rho Sc_f\big(\|\vv_d(t)\|+\bar v_e(M)\big)^{2}.
 \end{equation}
-be the bounds \eqref{eq:Etheta} on the pitch error and on its integral evaluated with it. Let $M=(M_0^{2}+2)^{1/2}$, with $M_0$ of Lemma~\ref{lem:transl}, which will bound the position error. Let $\varpi:\R_{\ge0}\to\R_{\ge0}$ be a continuous nondecreasing function satisfying $aT+L_f\le\varpi(\|\xib\|)$ wherever the allocation is admissible, which bounds the sensitivity of the force to the pitch error. Such a function exists because $T$ and $L_f=a\bar qS\sqrt{C_{L_\alpha}^{2}+\max|C_D'|^{2}}$ are continuous in $(\vv,\ub,\gamma,\hat\pib)$, which range over compact sets for bounded $\xib$. We require
+We require the time-scale separation condition
 \begin{equation}\label{eq:cascade_cond}
-M\,\varpi(M)\,\bar{\mathcal E}_\theta<1.
+M\int_0^{\infty}\!\varpi(M,t)\,\bar e_\theta(t)\,dt<1,
 \end{equation}
-
-Third, the allocation and the actuators must remain admissible. Let $\bar e_\gamma=|e_\gamma(0)|$ and let $\mathcal K$ be the set of $(t,\xib,\hat\pib,\gamma)$ with $t\ge0$, $\|\xib\|\le M$, $\hat\pib\in\Pi$, and $|\gamma-\gamma_d(t)|\le\bar e_\gamma$. On $\mathcal K$, the quantities $\vv$, $\ub$, $T$, $\theta_d$, and $h'$ depend only on these variables and on the bounded reference derivatives. We require the following.
-\begin{enumerate}
-\item[(C1)] $\gamma_d(t)\pm\bar e_\gamma$ satisfies \eqref{eq:tilt_range} for all $t$.
-\item[(C2)] On an open set containing $\mathcal K$, the allocation admits a solution with $0<T\le T_{\max}$, $h'(\theta_d)\ge\underline h>0$, $|\theta_d|\le\theta_{\max}-\bar e_\theta$, $|\vartheta|<\pi/2$ where $V_a>V_0$, and $|\alpha_d|\le\alpha_{\max}-\bar e_\theta$ where $V_a\ge2V_0$.
-\item[(C3)] On an open set containing the closed-loop states with $(t,\xib,\hat\pib,\gamma)\in\mathcal K$ and $|e_\theta|\le\bar e_\theta$, the disturbance $\tilde\Delta_\theta$ is bounded and satisfies \eqref{eq:dist_lip}.
-\item[(C4)] On $\mathcal K$ and for every $|\tau|\le\bar\tau$, we have $d\ge d_{\min}>0$, and the actuator commands \eqref{eq:actuators} satisfy $|\delta|\le\delta_{\max}$ and $T_f,T_r\in[0,\tfrac12T_{\max}]$. Here, $\bar\tau$ is the torque bound that follows from Lemma~\ref{lem:gsta} under (C3) (Section~S2 of the supplementary material).
-\end{enumerate}
-Condition (C3) concerns the closed loop itself, since $\tilde\Delta_\theta$ contains $\ddot\theta_d$. The factor $\chi$, the smooth projection, and the memory weights keep the terms of its derivative that arise from the controller bounded on bounded sets (Section~S2 of the supplementary material).
-
+which weighs the pitch-error bound by the force sensitivity.
 We are now ready to state the main result.
 
-\begin{theorem}[Tracking, parameter convergence, and admissibility]\label{thm:main}
-Consider the vehicle \eqref{eq:model} under Assumptions~\ref{ass:lift}--\ref{ass:ref}, in closed loop with the position control \eqref{eq:u}--\eqref{eq:balance}, the adaptive law \eqref{eq:adapt}, the pitch and tilt controllers \eqref{eq:sig_th}--\eqref{eq:gsta}, and the actuator commands \eqref{eq:actuators}. Let $k_i,k_i'>0$ and $\lambda_\theta,\lambda_\gamma>0$, let the gains of the inner loops satisfy \eqref{eq:gain_cond}, and let the time origin be taken with the tilt loop in sliding mode, \eqref{eq:init_tilt}. If the time-scale separation condition \eqref{eq:cascade_cond} and the admissibility conditions (C1)--(C4) hold, then every closed-loop solution is defined for all $t\ge0$ and satisfies the following properties.
+\begin{theorem}[Tracking and parameter convergence]\label{thm:main}
+Consider the vehicle \eqref{eq:model} under Assumptions~\ref{ass:lift}--\ref{ass:ref}, in closed loop with the position control \eqref{eq:u}--\eqref{eq:balance}, the adaptive law \eqref{eq:adapt}, the pitch and tilt controllers \eqref{eq:sig_th}--\eqref{eq:gsta}, and the actuator commands \eqref{eq:actuators}. Let $k_i,k_i'>0$ and $\lambda_\theta,\lambda_\gamma>0$, and let the inner-loop gains satisfy \eqref{eq:gain_cond}. Take the time origin with the tilt loop in sliding mode, \eqref{eq:init_tilt}. Consider a solution defined for all $t\ge0$ along which the allocation remains admissible and the disturbance $\tilde\Delta_\theta$ is bounded and Lipschitz, with \eqref{eq:dist_lip}. If the time-scale separation condition \eqref{eq:cascade_cond} holds, the solution has the following properties.
 \begin{enumerate}[(i)]
-\item \emph{Inner loops.} The tilt sliding variable remains at zero and $e_\gamma(t)=e_\gamma(0)e^{-\lambda_\gamma t}$. The pitch sliding variable vanishes at a time $T_\theta\le T_s(\bar\Lambda_\theta)$, and $e_\theta(t)=e_\theta(T_\theta)e^{-\lambda_\theta(t-T_\theta)}$ for $t\ge T_\theta$.
-\item \emph{Boundedness and admissibility.} $\|\xib(t)\|<M$ and $\hat\pib(t)\in\Pi$ for all $t\ge0$. The allocation remains admissible, with $0<T\le T_{\max}$ and $h'(\theta_d)\ge\underline h$, the pitch and tilt angles satisfy $|\theta|\le\theta_{\max}$ and \eqref{eq:tilt_range}, and the pair thrusts and the elevator remain within their limits. The velocities, the pitch and tilt rates, and the torque are bounded (the positions may follow unbounded references), as is $u_\gamma$ if $\Delta_\gamma$ is.
-\item \emph{Tracking.} If $\bar\delta=0$, then $\xib(t)\to0$. If $\bar\delta>0$, then
+\item \emph{Inner loops.} The tilt sliding variable remains at zero and $e_\gamma(t)=e_\gamma(0)e^{-\lambda_\gamma t}$. The pitch loop reaches its sliding set at a time $T_\theta\le T_s(\bar\Lambda_\theta)$, and $e_\theta(t)=e_\theta(T_\theta)e^{-\lambda_\theta(t-T_\theta)}$ for $t\ge T_\theta$.
+\item \emph{Boundedness.} $\|\xib(t)\|<M$ and $\hat\pib(t)\in\Pi$ for all $t\ge0$. The velocities, the pitch and tilt rates, the torque, and the actuator commands \eqref{eq:actuators} are bounded (the positions may follow unbounded references), as is $u_\gamma$ if $\Delta_\gamma$ is.
+\item \emph{Tracking.} If $\Deltab(t)=0$ and $w_j(t)\Deltab_j=0$ for all $j$ from some time $t_0\ge0$ on, then $\xib(t)\to0$. In general,
 \begin{equation}\label{eq:uub_adapt}
 \limsup_{t\to\infty}\|\xib(t)\|\le\frac{\bar\delta+\bar Y d_\Pi}{\kmin},
 \end{equation}
-where $\bar Y$ bounds $\|\Yb(\vv,\theta)\|$ for $\|\xib\|\le M$ and $|\theta|\le\theta_{\max}$, and hence the stored regressors.
+where $\bar Y$ bounds $\|\Yb(\vv,\theta)\|$ for $\|\xib\|\le M$ and $|\theta|\le\theta_{\max}$, and the regressors stored before the time origin.
 \item \emph{Parameter convergence.} If, in addition, $\kappa_c>0$ and the rank condition \eqref{eq:rank} holds, then, for $t\ge t_\Omega$,
 \begin{equation}\label{eq:exp_adapt}
 \|\xib(t)\|^{2}+\frac{\|\tilde\pib(t)\|^{2}}{\lambda_{\max}(\Gamma)}\le E_\Omega\,e^{-c(t-t_\Omega)}+b+\mu(t),
 \end{equation}
 with $E_\Omega$, $c$, and $b$ as in Lemma~\ref{lem:transl}(iii), where the effect of the pitch error,
 \begin{equation}\label{eq:mu}
-\mu(t)=2M\varpi(M)\int_{t_\Omega}^{t}e^{-c(t-t')}|e_\theta(t')|\,dt',
+\mu(t)=2M\int_{t_\Omega}^{t}e^{-c(t-t')}\varpi(M,t')|e_\theta(t')|\,dt',
 \end{equation}
-decays exponentially. Hence, $(\xib,\tilde\pib)$ converges exponentially, to zero if $\bar\delta=0$ and to a residual set otherwise.
+decays exponentially. Hence, $(\xib,\tilde\pib)$ converges exponentially to a residual set. On any interval $[t_a,t_b)$, $t_a\ge t_\Omega$, on which $\Deltab(t)=0$ and $w_j(t)\Deltab_j=0$ for all $j$, \eqref{eq:exp_adapt} and \eqref{eq:mu} hold with $t_a$ in place of $t_\Omega$ and $(c,b)=(2c_1,0)$, so the convergence is toward zero.
 \end{enumerate}
 \end{theorem}
 
 \begin{proof}
-The idea is to use the integral bound on the pitch error from Lemma~\ref{lem:gsta} to keep the translational error below $M$. This confines the state to the set $\mathcal K$, where the allocation and the actuator commands are admissible by (C1)--(C4), and the convergence properties then follow from Lemmas~\ref{lem:pos} and~\ref{lem:transl}.
+The idea is to use the bound on the pitch error from Lemma~\ref{lem:gsta} to keep the position error below $M$. The convergence properties then follow from Lemmas~\ref{lem:pos} and~\ref{lem:transl}.
 
-\emph{Step 1 (inner loops).} Filippov solutions exist locally, and memory events occur at sampling instants separated by a positive interval. Thus, a solution can be continued while the state remains in a compact subset of the set where the controller is defined. Let $\mathcal O$ be the open set of closed-loop states on which (C2) and (C3) hold, and let $t^\ast\le\infty$ be the supremum of the times $t$ such that the solution exists and remains in $\mathcal O$ on $[0,t)$. The initial state satisfies $\|\xib(0)\|<M$ and $|e_\theta(0)|\le\bar e_\theta$, so it belongs to $\mathcal O$ and $t^\ast>0$. On $[0,t^\ast)$, (C3) and Lemma~\ref{lem:gsta} give (i) and, by \eqref{eq:ebar}, $|e_\theta|\le\bar e_\theta$, $|e_\gamma|\le\bar e_\gamma$, and $\int_0^{t^\ast}|e_\theta|\,dt\le\bar{\mathcal E}_\theta$, as well as $|\tau|\le\bar\tau$. With (C2), this gives $|\theta|\le|\theta_d|+\bar e_\theta\le\theta_{\max}$, so Lemmas~\ref{lem:pos} and~\ref{lem:transl} also apply on $[0,t^\ast)$.
+\emph{Step 1 (inner loops).} By hypothesis, $\tilde\Delta_\theta$ satisfies \eqref{eq:dist_lip} along the trajectory, so Lemma~\ref{lem:gsta} gives (i) and $|e_\theta(t)|\le\bar e_\theta(t)$. Since the allocation is admissible, Lemmas~\ref{lem:pos} and~\ref{lem:transl} also apply.
 
-\emph{Step 2 (boundedness and continuation).} Suppose that $\|\xib\|<M$ on $[0,t_1)\subset[0,t^\ast)$. On this interval, $\bar p\le\varpi(M)|e_\theta|$, and Lemma~\ref{lem:transl}(i) with \eqref{eq:cascade_cond} gives $\|\xib(t)\|^{2}\le M_0^{2}+2M\varpi(M)\bar{\mathcal E}_\theta<M_0^{2}+2=M^{2}$. Hence, $\|\xib\|$ cannot reach $M$ on $[0,t^\ast)$, with a strict margin. Together with the bounds of Step~1, this keeps the state in the closed set of states with $(t,\xib,\hat\pib,\gamma)\in\mathcal K$ and $|e_\theta|\le\bar e_\theta$, which is contained in $\mathcal O$. If $t^\ast$ were finite, the state at $t^\ast$ would belong to this set by continuity, and the solution would remain in $\mathcal O$ beyond $t^\ast$. Therefore, $t^\ast=\infty$. The limits of (ii) follow from (C1), (C2), and (C4). Moreover, $\vv$, $\ub$, $T$, and $\theta_d$ are bounded, being continuous functions of bounded quantities, and $\dot\theta_d=-\partial_th/h'(\theta_d)$ is bounded since $h'\ge\underline h$. The bounds on $e_\theta$, $e_\gamma$, and their rates then give bounded pitch and tilt angles and rates. Since $z_j$ equals $s_2$ minus the disturbance, with $s_2$ bounded by Lemma~\ref{lem:gsta}, $u_\gamma$ is bounded whenever $\Delta_\gamma$ is, proving (ii).
+\emph{Step 2 (boundedness).} Since $\|\xib(0)\|\le M_0<M$, suppose that $\|\xib\|<M$ on $[0,t_1)$. On this interval, $\bar p\le\varpi(M,t)\,\bar e_\theta(t)$ by \eqref{eq:varpi}, and Lemma~\ref{lem:transl}(i) with \eqref{eq:cascade_cond} gives $\|\xib(t)\|^{2}\le M_0^{2}+2M\int_0^{t}\varpi(M,t')\,\bar e_\theta(t')\,dt'<M_0^{2}+2=M^{2}$. Hence, by continuity, $\|\xib\|$ cannot reach $M$. It follows that $\vv$, $\ub$, $T$, and $\theta_d$ are bounded, being continuous functions of bounded quantities. Since $h'\ge\underline h$, the rate $\dot\theta_d=-\partial_th/h'(\theta_d)$ is also bounded. Together with the bounds on $e_\theta$, $e_\gamma$, and their rates, this gives bounded pitch and tilt rates. Since $V_\ell$ is nonincreasing, $s_2$ is bounded, and $z_\ell$ equals $s_2$ minus the disturbance. Hence, the torque is bounded because $\tilde\Delta_\theta$ is, and $u_\gamma$ is bounded whenever $\Delta_\gamma$ is. With $d\ge d_{\min}$, the commands \eqref{eq:actuators} are bounded as well, proving (ii).
 
-\emph{Step 3 (tracking).} Let $\varpi_\theta(t)=\varpi(M)|e_\theta(t)|$, which is bounded and integrable and, by (i), decays exponentially after $T_\theta$. Since $\|\Yb_d\tilde\pib\|\le\bar Yd_\Pi$ and $\bar p\le\varpi_\theta$, Lemma~\ref{lem:pos} yields \eqref{eq:uub_adapt}. If $\bar\delta=0$, then $\xib(t)\to0$ by Lemma~\ref{lem:transl}(ii), since $\|\xib\|\,\bar p\le M\varpi_\theta$ is integrable. This proves (iii).
+\emph{Step 3 (tracking).} Let $\varpi_\theta(t)=\varpi(M,t)|e_\theta(t)|$, which is bounded and integrable, since $\vv_d$ is bounded by Assumption~\ref{ass:ref}, and, by (i), decays exponentially after $T_\theta$. Since $\|\Yb_d\tilde\pib\|\le\bar Yd_\Pi$ and $\bar p\le\varpi_\theta$, Lemma~\ref{lem:pos} yields \eqref{eq:uub_adapt}. If $\Deltab$ and the $w_j\Deltab_j$ vanish for $t\ge t_0$, then $\xib(t)\to0$ by Lemma~\ref{lem:transl}(ii), since $\|\xib\|\,\bar p\le M\varpi_\theta$ is integrable. This proves (iii).
 
-\emph{Step 4 (parameter convergence).} Under \eqref{eq:rank}, Lemma~\ref{lem:transl}(iii) with $\|\xib\|\,\bar p\le M\varpi_\theta$ gives \eqref{eq:exp_adapt}. Finally, $\mu$ is the convolution of an exponential with $|e_\theta|$, which decays exponentially by (i), so $\mu$ decays exponentially as well. This proves (iv).
+\emph{Step 4 (parameter convergence).} Under \eqref{eq:rank}, Lemma~\ref{lem:transl}(iii) with $\|\xib\|\,\bar p\le M\varpi_\theta$ gives \eqref{eq:exp_adapt}, also on $[t_a,t_b)$ with $(c,b)=(2c_1,0)$. Finally, $\mu$ is the convolution of an exponential with $\varpi_\theta$, which decays exponentially by (i), so $\mu$ decays exponentially as well. This proves (iv).
 \end{proof}
 
 \begin{remark}[Tracking versus parameter convergence]\label{rem:interp}
-Without the rank condition, the tracking error converges when $\bar\delta=0$, but only the lift at the visited operating points is learned. Under the rank condition, the coefficients converge at the rate $c_1$ when $\bar\delta=0$ and to a residual set otherwise. Since data recorded at a fixed angle of attack span a single direction, $\underline\lambda$ increases with the excursion of $\alpha$ during the conversion. The prediction terms tie the estimate to the lift measured across the recorded samples. Thus, disturbances bias the estimate through the regressor correlations $\kappa\Yb^{\top}\Deltab$ and $\frac{\kappa_c}{N}\sum_jw_j\Yb_j^{\top}\Deltab_j$, within the bound \eqref{eq:exp_adapt}, rather than being absorbed as a lift error at the operating point, as with the tracking term alone.
-\end{remark}
-
-\begin{remark}[Scope and conservatism]\label{rem:semiglobal}
-Condition \eqref{eq:cascade_cond} relates the initial translational error, the size of the parameter set, and the accumulated pitch error, which is small when the pitch loop is fast relative to the position loop. With exact pitch tracking, the condition disappears and (iii) and (iv) hold for every initial translational error. The condition is sufficient and conservative, because it combines a uniform bound on the force sensitivity, $\varpi(M)$, with the total pitch error, although their largest values need not occur simultaneously. It must be verified for each design, since $\delta_\theta$ depends on the closed loop. The tilt error does not enter the condition because the allocation uses the measured tilt angle.
+Tracking does not require identification. Without the rank condition \eqref{eq:rank}, the tracking error converges when the force disturbances, including those of the stored samples, vanish from some time on, although the coefficients need not be identified. Under the rank condition, the coefficients converge exponentially to a residual set, and toward their true values on the intervals where these disturbances vanish, at the rate $c_1$ if $\lambda_\theta>2c_1$. Since $(1-\chi)\fb$ is part of the disturbances, these intervals require flight above $2V_0$ with samples recorded there.
 \end{remark}
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \section{NUMERICAL RESULTS AND DISCUSSION}\label{sec:sims}
-We simulated the closed loop using fourth-order Runge--Kutta integration with a step of \SI{0.5}{ms} and the parameters in Table~\ref{tab:params}. To represent the slipstream effect on the wing, the plant lift coefficients $\pib=(0.25,\,4.8)$ exceed the nominal values $\pib_{\rm n}=(0.20,\,4.0)$ used for the reference and initial estimate by $25\%$ and $20\%$, respectively. The adaptation uses $\Pi=[0.1,0.35]\times[3,6]$, $\Gamma=\diag(0.5,20)$, $\kappa=\kappa_c=0.2$, and a projection layer of $2\%$ of the box width. The memory holds $N=15$ samples, recorded every \SI{10}{ms} when $\bar q>\SI{5}{Pa}$ and the regressor differs by more than $5\%$ from the last one, with $\tau_m=\SI{0.2}{s}$. The controller fades out the aerodynamic model below $V_0=\SI{0.5}{m/s}$. We consider level flight at $z_d=\SI{20}{m}$, with a $C^{3}$ airspeed step from $0$ to $V_c=\SI{14}{m/s}$ between $t=5$ and \SI{25}{s}, followed by cruise and the reverse step between $t=40$ and \SI{80}{s}. The cruise speed $V_c$ determines $i_w$ through \eqref{eq:trim}. To unload the wing during the back transition, we use $\theta_{\rm ref}=\SI{-7}{\degree}$ with \SI{15}{s} ramps and a reserve $C_\rho=0.03$. The resulting schedule $\gamma_d=\gamma^\star$ goes from $0$ to exactly $\pi/2$, remains there in cruise, and returns to $0$ with a minimum of \SI{-10.9}{\degree}. The offline feasibility check (Section~\ref{ssec:alloc}) gives $h'\ge5$ for the actual plant and $h'\ge1.8$ on an $11\times11$ grid of $\Pi$, with the minimum at a vertex, for horizontal demands within $\pm\SI{0.4}{m/s^2}$. Without wing unloading and the reserve, the same deceleration drives $h'$ to zero near \SI{11}{m/s}. The translational gains are $k_1=k_3=1$, $k_2=k_4=2$, $k_1'=k_2'=k_3'=0.05$, and $k_4'=0.1$. For the inner loops, we use $\lambda_\theta=\lambda_\gamma=3$, $(\beta_{1\theta},\dots,\beta_{4\theta})=(4,3,5,2)$, and $(\beta_{1\gamma},\dots,\beta_{4\gamma})=(2,1.5,1,0.5)$. Both sets satisfy \eqref{eq:gain_cond}, the pitch gains for $\delta_\theta<2.89$.
+We first evaluate the controller on the longitudinal model of Section~\ref{sec:system}, using fourth-order Runge--Kutta integration with a step of \SI{0.5}{ms} and the parameters of Table~\ref{tab:params}. Starting from hover at \SI{20}{m}, the vehicle accelerates in level flight between $t=5$ and \SI{25}{s} to the cruise speed $V_c=\SI{14}{m/s}$, which determines the wing incidence through \eqref{eq:trim}, and after cruising returns to hover between $t=40$ and \SI{80}{s}. To represent the effect of the rotor slipstream, the actual wing produces $20$ to $25\%$ more lift than the nominal model used to design the reference and initialize the estimate, so the controller must learn the lift during the maneuver.
 
-The vehicle starts in hover at $x(0)=\SI{-1}{m}$, $z(0)=\SI{19.2}{m}$, $\theta(0)=\SI{0.1}{rad}$, and $\gamma(0)=0$. We apply force disturbances $\Delta_x=0.25\sin(0.7t)+0.15$ and $\Delta_z=0.10\cos(0.5t)-0.05$ (\si{m/s^2}, a gust with a mean wind component), and angular disturbances $\Delta_\theta=0.5\sin(2t)$ and $\Delta_\gamma=0.3\sin(1.5t)+0.2$ (\si{rad/s^2}). Thus, $\bar\delta=0.43$ for the applied disturbances, with an additional contribution from $(1-\chi)\fb$ below $2V_0$, and $\delta_\gamma=0.45$. Starting off their sliding sets with $z_\theta(0)=z_\gamma(0)=0$, the inner loops reach them at $t=\SI{0.35}{s}$ for tilt and $t=\SI{0.82}{s}$ for pitch. We take the latter as the time origin of the analysis (Section~\ref{ssec:conditions}). From then on, the observed $|\dot{\tilde\Delta}_\theta|$ stays below $1.7$ across the flights, within the range allowed by the pitch gains. With this origin, the accumulated pitch error is $0.014$ and $M=2.1$. However, $aT+L_f$ reaches $110$ in cruise, so the left-hand side of \eqref{eq:cascade_cond} is at least $3.1$. The sufficient condition is therefore not met, and these flights lie outside the region certified by Theorem~\ref{thm:main}, although their behavior is consistent with its conclusions. Since $|\theta_d|\le\SI{18.3}{\degree}$, $\SI{1.4}{N}\le T\le\SI{25.4}{N}$, and $h'\ge5.0$, the safeguards $\theta_{\max}$ and $[0,T_{\max}]$ on $\theta_d$ and $T$ are never reached, and the allocation is exact. Table~\ref{tab:perf} reports four flights. The nominal case uses composite adaptation with disturbances. In the flight without disturbances, $\Delta_x,\Delta_z$ reduce to the unmodeled force $(1-\chi)\fb$, zero above $2V_0$. To assess the adaptation, we also consider two disturbed flights with the allocation frozen at the nominal coefficients and with only the tracking-error term of \eqref{eq:adapt} ($\kappa=\kappa_c=0$), respectively.
+Following Section~\ref{ssec:schedule}, we design the back transition with a nose-down pitch of \SI{7}{\degree} and a reserve $C_\rho=0.03$, so that the schedule tilts the rotors \SI{10.9}{\degree} past the vertical before returning to hover. Without these two measures, the same deceleration drives the margin $h'$ to zero near \SI{11}{m/s}, whereas with them the offline feasibility check over a grid of $\Pi$ gives $h'\ge1.8$. The controller uses the gains of Table~\ref{tab:params}, which satisfy \eqref{eq:gain_cond} and, for the pitch loop, tolerate disturbance rates up to $\delta_\theta=2.89$.
+
+The vehicle starts \SI{1}{m} behind and \SI{0.8}{m} below the reference, with a pitch angle of \SI{0.1}{rad}. In addition to these initial errors, we introduce a gust with a mean wind component, given by $\Delta_x=0.25\sin(0.7t)+0.15$ and $\Delta_z=0.10\cos(0.5t)-0.05$ (\si{m/s^2}, so $\bar\delta=0.43$), together with the angular disturbances $\Delta_\theta=0.5\sin(2t)$ and $\Delta_\gamma=0.3\sin(1.5t)+0.2$ (\si{rad/s^2}).
+
+We first examine the hypotheses of Theorem~\ref{thm:main}, noting that both inner loops start away from their sliding sets and reach them at \SI{0.35}{s} (tilt) and \SI{0.88}{s} (pitch). Since the rate of the pitch disturbance reaches $20$ during the pitch transient, beyond what the gains tolerate, we take $t=\SI{0.88}{s}$ as the time origin of the analysis, from which this rate stays below $1.8$ and the allocation remains admissible with $h'\ge4.9$ (Section~S2 of the supplementary material). To verify the time-scale separation condition \eqref{eq:cascade_cond}, note that with $M=2.0$ the force sensitivity $\varpi$ grows from $25.6$ in hover to $194$ at the cruise speed. However, the pitch error, \SI{0.035}{rad} at the origin, has already decayed by a factor of $e^{-12}$ before the vehicle accelerates. Consequently, the left-hand side of \eqref{eq:cascade_cond} is $0.60$ with disturbances and $0.51$ without them, and the theorem applies from the time origin on.
+
+Table~\ref{tab:perf} compares four simulated flights, the first and last using the composite law with and without disturbances, respectively. To isolate the role of the lift estimate under disturbances, the other two use either the allocation frozen at the nominal coefficients or only the tracking-error term of \eqref{eq:adapt} ($\kappa=\kappa_c=0$).
 
 \begin{figure}[!t]
 \centering
 \includegraphics[width=\columnwidth]{fig_flight.pdf}
-\caption{Flight with disturbances: (a) forward speed and total thrust, (b) position errors, (c) tilt angle, schedule, and thrust direction $\phi$, (d) pitch angle, allocated reference $\theta_d$, and nominal profile $\theta_{\rm ref}$. Background colors indicate flight phases.}
+\caption{Simulated flight with disturbances: (a) forward speed and total thrust, (b) position errors, (c) tilt angle, schedule, and thrust direction $\phi$, (d) pitch angle, allocated reference $\theta_d$, and nominal profile $\theta_{\rm ref}$. Background colors indicate flight phases.}
 \label{fig:flight}
 \end{figure}
 
 \begin{table}[!t]
-\caption{Vehicle parameters for the simulation.}
+\caption{Vehicle and controller parameters.}
 \label{tab:params}
 \centering\tablefont
 \setlength{\tabcolsep}{3pt}
@@ -672,12 +658,21 @@ Plant lift & $C_{L_0}$, $C_{L_\alpha}$ & $0.25$, $4.8\,\mathrm{rad^{-1}}$ \\
 Drag & $C_{D_0}$, $C_{D_\alpha}$ & $0.06$, $0.60\,\mathrm{rad^{-2}}$ \\
 Moment & $C_{m_0}$, $C_{m_\alpha}$, $C_{m_\delta}$ & $0.02$, $-0.4$, $0.8\,\mathrm{rad^{-1}}$ \\
 Limits & $T_{\max}$, $\epsilon$, $\theta_{\max}$ & \SI{40}{N}, \SI{15}{\degree}, \SI{25}{\degree} \\
+\midrule
+Position gains & $k_1,\dots,k_4$ & $1$, $2$, $1$, $2$ \\
+ & $k_1',\dots,k_4'$ & $0.05$, $0.05$, $0.05$, $0.1$ \\
+Pitch loop & $\lambda_\theta$, $\beta_{1\theta},\dots,\beta_{4\theta}$ & $3$; $4$, $3$, $5$, $2$ \\
+Tilt loop & $\lambda_\gamma$, $\beta_{1\gamma},\dots,\beta_{4\gamma}$ & $3$; $2$, $1.5$, $1$, $0.5$ \\
+Lift box & $\Pi$ & $[0.1,0.35]\times[3,6]$ \\
+Adaptation & $\Gamma$, $\kappa$, $\kappa_c$ & $\diag(0.5,20)$, $0.2$, $0.2$ \\
+Memory & $N$, $\tau_m$ & $15$, \SI{0.2}{s} \\
+Low-speed fade & $V_0$ & \SI{0.5}{m/s} \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \begin{table}[!t]
-\caption{Flight performance ($t>\SI{10}{s}$): maximum errors [m], cruise RMS of $e_z$ over $t\in[26,39]$~s [mm], final parameter error, and time to $5\%$ parameter error [s] (--: not reached in \SI{90}{s}). D: with disturbances.}
+\caption{Flight performance ($t>\SI{10}{s}$): maximum errors [m], cruise RMS of $e_z$ over $t\in[26,39]$~s [mm], final relative parameter error, and time to $5\%$ parameter error [s] (--: not reached in \SI{90}{s}). D: with disturbances.}
 \label{tab:perf}
 \centering\tablefont
 \setlength{\tabcolsep}{3pt}
@@ -693,9 +688,9 @@ No dist., composite & 0.0005 & 0.030 & 0.9 & 0.000 & 45.8 \\
 \end{tabular}
 \end{table}
 
-Fig.~\ref{fig:flight} shows that a single control law handles the entire conversion. The airspeed tracks its reference through both transitions (Fig.~\ref{fig:flight}(a)). After the initial correction, the position errors remain within \SI{0.13}{m} in $x$ and \SI{0.05}{m} in $z$, with the bias of $\Delta_x$ reflected in the mean of $e_x$ (Fig.~\ref{fig:flight}(b)). The thrust decreases from $mg=\SI{19.6}{N}$ to between $1.4$ and \SI{2.5}{N} in cruise, balancing the drag, \SI{2.2}{N}, minus the force disturbance. During cruise, the tilt remains exactly at $\pi/2$ with the mechanism at rest (Fig.~\ref{fig:flight}(c)). The pitch reference provides the vertical corrections required by $\Delta_z$ and settles at \SI{1.4}{\degree} nose down, where the actual wing supports the weight at $V_c$ (Fig.~\ref{fig:flight}(d)). Both sliding variables vanish within \SI{0.9}{s}, so the pitch and tilt errors decay exponentially as in Lemma~\ref{lem:gsta}. The torque and tilt acceleration oscillate in counterphase with their disturbances, reflecting the exact compensation by the integral term of \eqref{eq:gsta}. Section~S1 of the supplementary material shows these signals and the trajectory.
+Fig.~\ref{fig:flight} shows how a single control law handles the entire conversion in the presence of disturbances, with the speed following its reference through both transitions and, after the initial correction, the position errors staying within \SI{13}{cm} horizontally and \SI{5}{cm} vertically. As the wing takes over from the rotors in supporting the weight, the thrust decreases from \SI{19.6}{N} in hover to about \SI{2}{N} in cruise, where it only balances the drag. At the same time, the tilt reaches exactly $\pi/2$ and the mechanism remains at rest during cruise, while the pitch settles \SI{1.4}{\degree} nose down instead of level because the actual wing produces more lift than the nominal one. Both sliding variables vanish within \SI{0.9}{s}, and Section~S1 of the supplementary material shows the inner-loop signals and the trajectory.
 
-Fig.~\ref{fig:xi} separates the effects of the controller and disturbances. As a benchmark, with known lift and exact pitch, Lemma~\ref{lem:pos} gives $\|\xib(t)\|\le\|\xib(0)\|e^{-\kmin t}$ without disturbances and the ultimate bound $\bar\delta/\kmin$ with them. Without disturbances, $\|\xib\|$ follows this decay in hover, exceeding it by at most a factor $1.2$ during the pitch transient of the first \SI{2}{s}, an effect of the pitch error quantified by Lemma~\ref{lem:pos}(ii). At $t=\SI{8}{s}$, it reaches $4\times10^{-4}$, a floor set by the unmodeled aerodynamic forces below $2V_0$. During the forward transition, the wing produces $25\%$ more lift than estimated, causing a transient of $0.046$ while the lift at the visited operating points is learned, followed by a plateau of $1.3\times10^{-3}$ in cruise. This plateau corresponds to the slow regime of Theorem~\ref{thm:main}(iv). The level forward transition keeps $\alpha$ between \SI{3.1}{\degree} and \SI{4.8}{\degree}, yielding nearly parallel regressors with $\lambda_{\min}(\Omega)=0.002$. Consequently, the coefficients, still $13\%$ off, evolve slowly along the weakly identified direction. However, the back transition reduces $\alpha$ to \SI{-4.3}{\degree}, bringing the coefficients within $1\%$ at $t=\SI{47}{s}$. At $t=\SI{52}{s}$, $\lambda_{\min}(\Omega)$ reaches $1.1$ and remains at or above it, giving $\underline\lambda=1.1$ and the rate $c_1=\kappa_c\underline\lambda\lambda_{\min}(\Gamma)=\SI{0.11}{s^{-1}}$ of Theorem~\ref{thm:main}(iv). At $t=\SI{70}{s}$, below $2V_0$, the unmodeled lift causes a transient of $3.6\times10^{-3}$, after which $\|\xib\|$ falls below $10^{-5}$. With disturbances, $\|\xib\|$ settles below $0.2$, under the known-lift benchmark $\bar\delta/\kmin=0.43$.
+Fig.~\ref{fig:xi} illustrates how the learning of the lift is reflected in the norm of the translational error. Without disturbances, the error decays in hover according to the known-lift benchmark $\|\xib(0)\|e^{-\kmin t}$ of Lemma~\ref{lem:pos}, apart from the brief pitch transient. As the wing is loaded during the forward transition, the additional lift raises the error to $0.046$ until the estimator learns the lift at the current operating point, after which a small plateau develops in cruise. This plateau results from the level flight keeping the angle of attack between \SI{3.1}{\degree} and \SI{4.8}{\degree}, which yields nearly parallel recorded regressors with $\lambda_{\min}(\Omega)=0.002$. Consequently, the lift at the operating point is learned, but the two coefficients remain $13\%$ off. The back transition removes this ambiguity by lowering the nose, which takes the angle of attack to \SI{-4.3}{\degree} and provides a second direction in the memory, bringing the coefficients within $1\%$ of their values at $t=\SI{47}{s}$. From then on, $\lambda_{\min}(\Omega)\ge1.1$, and the bound of Theorem~\ref{thm:main}(iv) applies with $b=0$ until the airspeed falls below $2V_0$. Although the unmodeled low-speed lift then reappears, the error eventually falls below $10^{-5}$. With disturbances, the error settles below $0.2$, under the bound $\bar\delta/\kmin=0.43$ of the known-lift benchmark.
 
 \begin{figure}[!t]
 \centering
@@ -704,26 +699,19 @@ Fig.~\ref{fig:xi} separates the effects of the controller and disturbances. As a
 \label{fig:xi}
 \end{figure}
 
-Fig.~\ref{fig:adapt} and Table~\ref{tab:perf} isolate the effect of the lift estimation. With the allocation frozen at the nominal coefficients, the altitude error reaches \SI{0.6}{m} as the wing is loaded and persists in cruise (Fig.~\ref{fig:adapt}(a)) because the feedback only attenuates the lift surplus, a disturbance proportional to $\bar q$. Both adaptive laws learn the lift at the operating point and track the altitude equally well. However, only the composite law identifies the coefficients (Fig.~\ref{fig:adapt}(b)--(c)). With the tracking term alone, the parameter error remains near $13\%$ because the tracking error vanishes once the estimated lift matches the actual lift at the current angle of attack. With the composite law, the parameter error falls below $5\%$ at $t=\SI{46}{s}$ and ends at $1.3\%$, with $\lambda_{\min}(\Omega)=0.96$. This residual is consistent with the disturbance-induced ultimate bound in \eqref{eq:exp_adapt}. Without disturbances, the estimate converges to the plant values. Anchoring the estimate to the measured lift comes at the cost of a larger altitude error in cruise (Table~\ref{tab:perf}) because the vertical gust is no longer fully absorbed as a lift error.
-
 \begin{figure}[!t]
 \centering
 \includegraphics[width=\columnwidth]{fig_adapt_compact.pdf}
-\caption{Lift adaptation under disturbances: (a) altitude error with the composite law and with the allocation frozen at nominal coefficients, (b) relative parameter error, and (c) estimates normalized by plant values, using the composite law \eqref{eq:adapt} (blue) and its tracking-error term alone (red).}
+\caption{Lift adaptation under disturbances: (a) altitude error with the composite law and with the allocation frozen at nominal coefficients, (b) relative parameter error, and (c) estimates normalized by plant values. Panels (b) and (c) compare the composite law \eqref{eq:adapt} (blue) and its tracking-error term alone (red).}
 \label{fig:adapt}
 \end{figure}
-
-\subsection{Software-in-the-loop validation}\label{ssec:sitl}
-The previous flights use the model of Section~\ref{sec:system} as the plant. To assess the effect of unmodeled dynamics, we implemented the controller as a C++ module of the PX4 autopilot \cite{Meier:ICRA2015} (v1.17) running at \SI{1}{kHz} and conducted software-in-the-loop flights with Gazebo \cite{Koenig:IROS2004}, including six-degree-of-freedom rigid-body dynamics, actuators, sensors, and the onboard state estimator. The vehicle uses the parameters of Table~\ref{tab:params}, and a Gazebo plugin implements the aerodynamics of Section~\ref{sec:system} with the plant lift coefficients. The tilt and elevator servos are geared second-order systems with natural frequency $\omega_n=\SI{30}{rad/s}$ and damping ratio $\zeta=0.85$. The estimator fuses external position and heading measurements at \SI{200}{Hz}, read by the controller at \SI{100}{Hz}. The PX4 module shares its source code with a host simulator that reproduces the previous flights to a relative error below $10^{-9}$. Thus, PX4 runs the sampled implementation of the same law. Fig.~\ref{fig:snapshots} shows a flight without disturbances. During the back transition, the rotors tilt \SI{11}{\degree} past the vertical and the fuselage pitches \SI{7}{\degree} nose down, realizing the braking configuration of Section~\ref{ssec:schedule}.
 
 \begin{figure*}[!t]
 \centering
 \includegraphics[width=\textwidth]{fig_sitl_snapshots.pdf}
-\caption{Software-in-the-loop flight in PX4 and Gazebo without disturbances (scenario S1): vehicle snapshots in (a) hover, (b) forward transition, (c) cruise, and (d) back transition, with forward speed, tilt angle, and pitch angle from the same flight. Vertical lines mark the four instants.}
+\caption{Software-in-the-loop flight in PX4 and Gazebo without disturbances: vehicle snapshots in (a) hover, (b) forward transition, (c) cruise, and (d) back transition, with forward speed, tilt angle, and pitch angle from the same flight. Vertical lines mark the four instants.}
 \label{fig:snapshots}
 \end{figure*}
-
-The law runs as analyzed, with the measurement processing described in Section~S3 of the supplementary material. We extrapolate the position between estimator samples, obtain the accelerations in \eqref{eq:zeta} and $\dot\theta_d$ by filtered differentiation of the estimated velocity, and compute the thrust in \eqref{eq:zeta} by passing its command through the identified motor model. The aerodynamic terms use the air-relative velocity, with the along-track wind measured by a pitot tube, while a lateral stabilizer keeps the lateral-directional dynamics at rest. We flew five configurations five times each along the same path, totaling $25$ flights. Scenario S1 has no disturbances, whereas S2 applies the above disturbances as forces and torques at the center of mass. S3 introduces steady head or tail wind of \SI{2.5}{m/s}, $1-\cos$ gusts of \SI{1.5}{m/s} lasting \SI{3}{s} at $t=12$, $32$, and \SI{60}{s}, and turbulence of \SI{0.3}{m/s}. We also repeat S1 with GPS and a barometer replacing the external position measurement.
 
 \begin{table*}[!t]
 \caption{Software-in-the-loop flights: mean and standard deviation over five runs using simulator ground truth for $t>\SI{10}{s}$ (means only in the last column). Cruise RMS over $t\in[26,39]$~s.}
@@ -731,22 +719,31 @@ The law runs as analyzed, with the measurement processing described in Section~S
 \centering
 \begin{tabular}{lccccc}
 \toprule
-Scenario & $\max|e_x|$ [m] & $\max|e_z|$ [m] & RMS $e_z$, cruise [mm] & $\|\tilde\pib\|/\|\pib\|$, final & $\max|e_\theta|$, forward/back [deg] \\
+Flight & $\max|e_x|$ [m] & $\max|e_z|$ [m] & RMS $e_z$, cruise [mm] & $\|\tilde\pib\|/\|\pib\|$, final & $\max|e_\theta|$, forward/back [deg] \\
 \midrule
-S1, no disturbances & $0.048\pm0.021$ & $0.031\pm0.002$ & $4.4\pm1.8$ & $0.009\pm0.005$ & $0.54$ / $0.29$ \\
-S2, disturbances & $0.148\pm0.016$ & $0.060\pm0.009$ & $25.9\pm1.5$ & $0.017\pm0.012$ & $0.90$ / $0.74$ \\
-S3, head wind & $0.069\pm0.022$ & $0.073\pm0.014$ & $30.6\pm3.8$ & $0.028\pm0.012$ & $0.62$ / $0.61$ \\
-S3, tail wind & $0.071\pm0.008$ & $0.268\pm0.038$ & $62.8\pm13.5$ & $0.085\pm0.025$ & $1.27$ / $0.62$ \\
-S1, GPS and barometer & $0.167\pm0.016$ & $0.205\pm0.033$ & $150.3\pm32.7$ & $0.018\pm0.004$ & $0.46$ / $0.40$ \\
+No disturbances & $0.048\pm0.021$ & $0.031\pm0.002$ & $4.4\pm1.8$ & $0.009\pm0.005$ & $0.54$ / $0.29$ \\
+Disturbances & $0.148\pm0.016$ & $0.060\pm0.009$ & $25.9\pm1.5$ & $0.017\pm0.012$ & $0.90$ / $0.74$ \\
+Head wind & $0.069\pm0.022$ & $0.073\pm0.014$ & $30.6\pm3.8$ & $0.028\pm0.012$ & $0.62$ / $0.61$ \\
+Tail wind & $0.071\pm0.008$ & $0.268\pm0.038$ & $62.8\pm13.5$ & $0.085\pm0.025$ & $1.27$ / $0.62$ \\
+GPS and barometer & $0.167\pm0.016$ & $0.205\pm0.033$ & $150.3\pm32.7$ & $0.018\pm0.004$ & $0.46$ / $0.40$ \\
 \bottomrule
 \end{tabular}
 \end{table*}
 
-Table~\ref{tab:sitl} summarizes the campaign. To separate the effect of actuator dynamics from those of the six-degree-of-freedom model and the estimator, we repeated the previous simulations with the identified actuator dynamics and \SI{100}{Hz} estimator sampling. This simulation predicts maximum errors of $0.022$ and \SI{0.031}{m} in S1 and $0.153$ and \SI{0.050}{m} in S2, close to the flown values. Its speed and thrust are also indistinguishable from those of an S1 flight (Section~S4 of the supplementary material). In all flights, the tilt error remains below \SI{0.1}{\degree} and the mechanism rests at \SI{90.3}{\degree} in cruise, the value that \eqref{eq:gammastar} gives with the gravity of the simulator, $g=\SI{9.80665}{m/s^2}$, since the $i_w$ of Table~\ref{tab:params} was computed with $g=\SI{9.81}{m/s^2}$. Throughout the flights, $|\theta_d|\le\SI{11.2}{\degree}$, $h'\ge4.0$, and $T\le\SI{29.9}{N}$. Lift identification follows the behavior described in Theorem~\ref{thm:main}(iv). In S1, $\lambda_{\min}(\Omega)$ is $0.008$ after the forward transition and $1.12$ at the end. As the back transition changes the angle of attack, the parameter error falls below $5\%$ at $t=\SI{46}{s}$ on average. With disturbances and wind, the final errors remain below $3\%$, except for tail wind ($8.5\%$). The tail wind also produces the largest altitude error, \SI{0.27}{m} at the first gust, because the pitot tube resolves airspeed only above \SI{2}{m/s}, leaving the wind estimate at zero until $t\approx\SI{14}{s}$. With GPS and a barometer, the altitude error, \SI{0.21}{m}, is that of the estimated height. Repeating the same configurations on a circular path of radius \SI{100}{m} ($25$ additional flights) yields comparable longitudinal errors of $0.037$ and \SI{0.036}{m} in S1 and $0.174$ and \SI{0.054}{m} in S2. Sections~S3 and~S4 of the supplementary material give the implementation details and the full campaign.
+To distinguish between learning the lift at the operating point and identifying its coefficients, Fig.~\ref{fig:adapt} and Table~\ref{tab:perf} compare the composite law with its tracking-error term alone and with the frozen allocation. When the allocation is frozen at the nominal coefficients, the additional lift acts as a disturbance that grows with the dynamic pressure, causing an altitude error that the feedback only attenuates, which reaches \SI{0.6}{m} and persists in cruise. Although both adaptive laws remove this error, only the composite law identifies the coefficients, since with the tracking term alone, learning stops once the estimated lift matches the actual lift at the current angle of attack, leaving a parameter error near $13\%$. In contrast, the composite law continues learning from the measured lift and the memory, reducing the final parameter error to $1.3\%$, well within the bound \eqref{eq:exp_adapt}. This improvement in identification comes at the cost of a larger altitude error in cruise, still a few millimeters RMS, because the vertical gust is no longer absorbed as a lift error.
+
+\subsection{Software-in-the-loop validation}\label{ssec:sitl}
+While the previous simulations use the model of Section~\ref{sec:system} as the plant, we also assess the effect of unmodeled dynamics by implementing the controller as a C++ module of the PX4 autopilot \cite{Meier:ICRA2015} (v1.17) running at \SI{1}{kHz} and conducting software-in-the-loop flights with Gazebo \cite{Koenig:IROS2004}. This environment incorporates six-degree-of-freedom dynamics, servo and rotor dynamics, sensors, and the onboard state estimator, whose estimates the controller reads at \SI{100}{Hz}. The vehicle retains the parameters of Table~\ref{tab:params}, with the aerodynamics of Section~\ref{sec:system} implemented through a Gazebo plugin using the plant lift coefficients. Since the module shares its source code with a host simulator that reproduces the previous flights to a relative error below $10^{-9}$, PX4 runs the sampled implementation of the same law. Fig.~\ref{fig:snapshots} shows a flight without disturbances, in which the rotors tilt \SI{11}{\degree} past the vertical during the back transition while the fuselage pitches \SI{7}{\degree} nose down, reproducing the braking configuration designed in Section~\ref{ssec:schedule}.
+
+The only additions to the law are the measurement processing described in Section~S3 of the supplementary material and a minimal lateral stabilizer that keeps the lateral-directional dynamics at rest. To obtain the signals required by the controller, the position is extrapolated between estimator samples, the accelerations in \eqref{eq:zeta} and $\dot\theta_d$ are obtained by filtered differentiation of the estimated velocity, and the along-track wind is measured by a pitot tube. The source code of the module, the host simulator, and the vehicle model is available at \url{https://github.com/gfloresc/tiltrotor-transition}, and since the module runs inside the standard PX4 flight stack and uses only its state estimator, a pitot tube, and a measurement of the tilt angle, the same code can be built for the flight-control hardware of a real tilt-rotor VTOL vehicle.
+
+Using this implementation, we simulated five configurations five times each along the same path, beginning with a flight without disturbances and one with the disturbances described above. Two further configurations introduce a steady head or tail wind of \SI{2.5}{m/s} with gusts and turbulence, while the last one repeats the flight without disturbances using GPS and a barometer instead of the external position measurement.
+
+As shown in Table~\ref{tab:sitl}, the tracking errors are a few centimeters without disturbances and reach about \SI{15}{cm} with the disturbances. The longitudinal simulation predicts errors of the same order when the identified actuator dynamics and the \SI{100}{Hz} sampling are included (Section~S4 of the supplementary material), suggesting that these two effects account for a large part of the difference from Table~\ref{tab:perf}. Throughout the flights, the tilt error remains below \SI{0.1}{\degree}, with the mechanism at rest during cruise. Lift identification follows the same course as in the longitudinal simulation, where the forward transition leaves one direction weakly identified, while the back transition brings the parameter error below $5\%$ at $t=\SI{46}{s}$ on average. With disturbances and wind, the final parameter errors stay below $3\%$, except with tail wind ($8.5\%$). The two largest altitude errors arise from sensing rather than control, since with tail wind the pitot tube resolves the airspeed only above \SI{2}{m/s}, leaving the wind estimate at zero during the initial part of the forward transition and causing an overestimation of the lift that produces an error of \SI{0.27}{m}. Similarly, with GPS and a barometer, the altitude error of \SI{0.21}{m} is that of the estimated height. Repeating the same configurations on a circle of radius \SI{100}{m} gives comparable longitudinal errors (Section~S4 of the supplementary material).
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \section{CONCLUSION}\label{sec:conclusion}
-We presented a controller for the longitudinal dynamics of a tilt-rotor VTOL vehicle that covers hover, transition, and cruise without switching, keeping the tilt mechanism at rest in both steady regimes. The regularity margin of the thrust-vector allocation guides the back transition, which requires unloading the wing and tilting the rotors past the vertical. This maneuver also provides the rank condition needed by the composite adaptive law to identify the lift coefficients. The analysis establishes explicit residual sets, finite-time convergence of the inner sliding variables, and a condition that preserves these properties when interconnecting the two levels. Software-in-the-loop flights using PX4 reproduced the predicted behavior with actuator dynamics, onboard estimation, and wind. The open-source PX4 module builds for flight-control hardware. Future work includes flight tests, which require onboard tilt sensing and actual airframe parameters, six-degree-of-freedom dynamics, and rotor aerodynamics.
+We presented a controller for the longitudinal dynamics of a tilt-rotor VTOL vehicle that covers hover, transition, and cruise without switching, keeping the tilt mechanism at rest in both steady regimes. The regularity margin of the thrust-vector allocation guides the back transition, which requires unloading the wing and tilting the rotors past the vertical. This maneuver also provides the rank condition needed to identify the lift coefficients. For trajectories with an admissible allocation, we established explicit residual sets, finite-time convergence of the inner sliding variables, and a condition under which these properties are preserved when the two levels are interconnected. The simulated flights satisfy this condition, and software-in-the-loop flights using PX4 reproduced the predicted behavior with actuator dynamics, onboard estimation, and wind. Although the design relies on the longitudinal model, the software-in-the-loop flights indicate that it can be applied to a real tilt-rotor VTOL vehicle. To this end, we implemented the law as a C++ module of PX4 that shares its source code with the host simulator, adapted only its inputs to the onboard measurements, and kept the lateral-directional dynamics at rest with a minimal stabilizer, so that the same open-source module builds for flight-control hardware. Future work includes flight tests, which require onboard tilt sensing and actual airframe parameters, six-degree-of-freedom dynamics, and rotor aerodynamics.
 
 \bibliographystyle{IEEEtaes}
 \bibliography{IEEE_biblioCONVERTIBLE_verified}
